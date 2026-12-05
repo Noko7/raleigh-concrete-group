@@ -422,16 +422,20 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
             }))}
           />
         )}
-        {(receipts.length > 0 || agreements.length > 0) && (
-          <JobDocsLine
-            href={`${base}/documents/${quote.id}`}
-            line={docsLine({
-              agreement: agreementHeadline(agreements.map(shownStatus)),
-              receipts: receipts.filter((r) => !r.voided_at).length,
-            })}
-            tone="light"
-          />
-        )}
+        {/* Always there, like the owner's: it's where the crew write the customer agreement and send it to sign,
+            so a job with nothing yet needs the way in most. The page shows this job's documents only. */}
+        <JobDocsLine
+          href={`${base}/documents/${quote.id}`}
+          line={
+            receipts.length > 0 || agreements.length > 0
+              ? docsLine({
+                  agreement: agreementHeadline(agreements.map(shownStatus)),
+                  receipts: receipts.filter((r) => !r.voided_at).length,
+                })
+              : "No agreement yet. Write it and send it to the customer here."
+          }
+          tone="light"
+        />
 
         {/* How the customer said they'll pay: the boxes they ticked when signing the agreement. */}
         {payPlan.length > 0 && (
