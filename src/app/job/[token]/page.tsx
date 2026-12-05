@@ -432,7 +432,7 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
                   agreement: agreementHeadline(agreements.map(shownStatus)),
                   receipts: receipts.filter((r) => !r.voided_at).length,
                 })
-              : "No agreement yet. Write it and send it to the customer here."
+              : "No agreement yet. Write it here and send it for signing."
           }
           tone="light"
         />
