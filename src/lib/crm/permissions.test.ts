@@ -43,7 +43,8 @@ const OFFICE_ONLY = [
   "deposit_target_cents",
 ];
 const CONTACT = ["phone", "email", "cc_phone"];
-const PRICE = ["quote_amount", "discount_accepted"];
+// approval_credit_cents has its own DB trigger (guard_quote_approval_credit), stricter than this: never by a contractor.
+const PRICE = ["quote_amount", "discount_accepted", "approval_credit_cents"];
 const ANSWER = ["customer_response", "customer_responded_at"];
 const CHANGE = [
   "change_note",

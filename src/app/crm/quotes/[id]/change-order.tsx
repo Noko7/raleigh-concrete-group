@@ -46,6 +46,7 @@ export function ChangeOrder({
   workCompleted,
   pending,
   lines = [],
+  creditCents = 0,
   jobHasLines = false,
   canBreakDown = true,
   canApplyAgreed = false,
@@ -72,6 +73,11 @@ export function ChangeOrder({
    * See changeStartLines.
    */
   lines?: ChangeLineDraft[];
+  /**
+   * The approval credit the customer took, in cents. Lines are full prices, so with a breakdown the new total
+   * is the lines less this (the database checks the same when the change is approved).
+   */
+  creditCents?: number;
   /** Whether the job has a breakdown today, rather than one price. */
   jobHasLines?: boolean;
   /** False on a job priced as a choice of ways, which stays one figure. */
@@ -146,7 +152,7 @@ export function ChangeOrder({
   const dropsLines = canBreakDown && !hasLines && jobHasLines;
   const linesChanged = canBreakDown && (hasLines || jobHasLines) && !sameChangeLines(lineDrafts, lines);
   const nextCents = hasLines
-    ? lineDrafts.reduce((sum, l) => sum + Math.round(l.amount * 100), 0)
+    ? lineDrafts.reduce((sum, l) => sum + Math.round(l.amount * 100), 0) - creditCents
     : Math.round(Number(amount) * 100);
   const valid =
     (hasLines || amount.trim() !== "") && Number.isFinite(nextCents) && nextCents >= 0 && nextCents <= 9_999_999_900;
@@ -288,6 +294,12 @@ export function ChangeOrder({
             <span className="co-lines-amount">{money(Math.round(Number(l.amount) * 100))}</span>
           </li>
         ))}
+        {creditCents > 0 && (
+          <li>
+            <span className="co-lines-title">{t.changeOrder.creditLine}</span>
+            <span className="co-lines-amount">-{money(creditCents)}</span>
+          </li>
+        )}
       </ul>
     </div>
   );
@@ -606,6 +618,9 @@ export function ChangeOrder({
             }}
             mode="breakdown"
           />
+        )}
+        {canBreakDown && creditCents > 0 && (
+          <p className="co-hint">{fill(t.changeOrder.creditHint, { name: first, amount: money(creditCents) })}</p>
         )}
 
         {/* With lines, the lines own the total, so there's no second figure to type. */}

@@ -4751,6 +4751,7 @@ textarea.qm-input { min-height: 0; resize: vertical; }
 
 /* How the customer said they'll pay: on the CRM job (payments) and the contractor's job page. */
 .jb-payplan { margin: 0 0 0.6rem; }
+.jb-credit { margin: 0 0 0.6rem; padding: 0.5rem 0.7rem; border-left: 3px solid #c58b2a; background: rgba(197, 139, 42, 0.1); border-radius: 4px; }
 .jo-payplan-list { font-size: 1.15rem; font-weight: 800; margin: 0.2rem 0 0.3rem; }
 
 /* The customer's signing page: open the same DocuSeal form full screen in its own tab. */

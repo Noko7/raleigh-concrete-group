@@ -42,6 +42,10 @@
 -- refusing saves while out for signature), checked against production after it was applied.
 -- Updated by hand for migration 20261111150000_customer_cc_phone (quote_requests.cc_phone, qr_cc_phone_chk,
 -- guard_quote_cc_phone() and the qr_guard_cc_phone trigger). Re-check against production once applied.
+-- Updated by hand for migration 20261205210000_approval_credit (quote_requests.approval_credit_cents,
+-- qr_approval_credit_chk, qr_approval_credit_flag_chk, guard_quote_approval_credit() and the
+-- qr_guard_approval_credit trigger; apply_change_response_core checks lines less the credit). Re-check against
+-- production once applied.
 -- Updated by hand for migration 20261109184854_staff_simple_quote_form (staff.simple_quote_form), checked against
 -- production after it was applied.
 -- Updated by hand for migration 20261109132023_claude_connector (mcp_clients, mcp_auth_codes, mcp_grants,
@@ -551,6 +555,7 @@ create table public.quote_requests (
   customer_responded_at timestamp with time zone,
   scheduled_date date,
   discount_accepted boolean default false not null,
+  approval_credit_cents integer,
   visit_date date,
   visit_time text,
   gcal_event_id text,
@@ -604,6 +609,8 @@ create table public.quote_requests (
   constraint qr_sections_chk CHECK ((((quote_scope IS NULL) OR (char_length(quote_scope) <= 2000)) AND ((quote_permits IS NULL) OR (char_length(quote_permits) <= 2000)) AND ((quote_prep IS NULL) OR (char_length(quote_prep) <= 2000)) AND ((quote_pour IS NULL) OR (char_length(quote_pour) <= 2000)) AND ((quote_cleanup IS NULL) OR (char_length(quote_cleanup) <= 2000)))),
   constraint qr_estimated_duration_chk CHECK (((estimated_duration IS NULL) OR (char_length(estimated_duration) <= 200))),
   constraint qr_cc_phone_chk CHECK (((cc_phone IS NULL) OR ((char_length(cc_phone) >= 7) AND (char_length(cc_phone) <= 32)))),
+  constraint qr_approval_credit_chk CHECK (((approval_credit_cents IS NULL) OR ((approval_credit_cents >= 1) AND (approval_credit_cents <= 1000000)))),
+  constraint qr_approval_credit_flag_chk CHECK (((approval_credit_cents IS NULL) OR discount_accepted)),
   constraint qr_customer_pay_methods_chk CHECK (((customer_pay_methods IS NULL) OR (((cardinality(customer_pay_methods) >= 1) AND (cardinality(customer_pay_methods) <= 5)) AND (customer_pay_methods <@ '{zelle,venmo,check,cash,card}'::text[])))),
   constraint qr_status_chk CHECK ((status = ANY (ARRAY['new'::text, 'quoted'::text, 'approved'::text, 'scheduled'::text, 'completed'::text, 'paid'::text, 'lost'::text]))),
   constraint quote_requests_change_amount_sane CHECK (((change_amount IS NULL) OR ((change_amount >= (0)::numeric) AND (change_amount <= (99999999)::numeric)))),
@@ -974,8 +981,10 @@ begin
   if p_accept and v_lines is not null then
     if jsonb_array_length(v_lines) > 0 then
       select coalesce(sum((l->>'amount')::numeric), 0) into v_sum from jsonb_array_elements(v_lines) l;
-      if round(v_sum, 2) <> round(v_to, 2) then
-        raise exception 'change lines (%) do not add up to the new total (%)', v_sum, v_to;
+      -- Line items are the prices before the approval credit; the total is after it.
+      if round(v_sum - coalesce(q.approval_credit_cents, 0) / 100.0, 2) <> round(v_to, 2) then
+        raise exception 'change lines (%) less the approval credit (%) do not add up to the new total (%)',
+          v_sum, coalesce(q.approval_credit_cents, 0) / 100.0, v_to;
       end if;
     end if;
     delete from public.quote_options where quote_id = p_id;
@@ -1277,6 +1286,24 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.guard_quote_approval_credit()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+  if auth.uid() is null or public.is_owner() then
+    return new;
+  end if;
+  if new.approval_credit_cents is distinct from old.approval_credit_cents then
+    raise exception 'the approval credit is recorded when the customer approves' using errcode = '42501';
+  end if;
+  return new;
+end;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION public.guard_quote_cc_phone()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1572,6 +1599,7 @@ CREATE TRIGGER qo_touch_updated_at BEFORE UPDATE ON public.quote_options FOR EAC
 CREATE TRIGGER qp_guard_line_prices BEFORE INSERT OR DELETE OR UPDATE ON public.quote_packages FOR EACH ROW EXECUTE FUNCTION guard_quote_line_prices();
 CREATE TRIGGER qp_touch_updated_at BEFORE UPDATE ON public.quote_packages FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 CREATE TRIGGER qp_guard_over_total BEFORE INSERT ON public.quote_payments FOR EACH ROW EXECUTE FUNCTION guard_payment_not_over_total();
+CREATE TRIGGER qr_guard_approval_credit BEFORE UPDATE OF approval_credit_cents ON public.quote_requests FOR EACH ROW EXECUTE FUNCTION guard_quote_approval_credit();
 CREATE TRIGGER qr_guard_cc_phone BEFORE UPDATE OF cc_phone ON public.quote_requests FOR EACH ROW EXECUTE FUNCTION guard_quote_cc_phone();
 CREATE TRIGGER qr_guard_money_columns BEFORE UPDATE ON public.quote_requests FOR EACH ROW EXECUTE FUNCTION guard_quote_money_columns();
 CREATE TRIGGER qr_touch_updated_at BEFORE UPDATE ON public.quote_requests FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
@@ -1702,6 +1730,7 @@ revoke all on function public.point_template_at_version() from public;          
 revoke all on function public.guard_quote_line_prices() from public;                        -- postgres only
 revoke all on function public.guard_quote_money_columns() from public;                      -- postgres only
 revoke all on function public.guard_quote_cc_phone() from public;                           -- postgres only (trigger)
+revoke all on function public.guard_quote_approval_credit() from public;                    -- postgres only (trigger)
 revoke all on function public.handle_new_user() from public;                                -- postgres only
 revoke all on function public.is_owner() from public;
 grant execute on function public.is_owner() to authenticated, service_role;

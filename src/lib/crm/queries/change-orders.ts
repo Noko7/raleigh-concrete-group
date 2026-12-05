@@ -2,9 +2,10 @@
 import {
   CHANGE_NOTE_MAX,
   noEmDash,
-  optionsTotal,
+  approvalCreditCents,
   boughtLines,
   changeStartLines,
+  changeTotalFromLines,
   sameChangeLines,
   type QuoteOptionDraft,
 } from "../constants";
@@ -84,8 +85,13 @@ export async function requestChange(
   // total. Package jobs keep their extras untouched; only the figure moves.
   const changeLines = packages.length > 0 ? null : lines.length > 0 || existing.length > 0 ? lines : null;
 
+  // The approval credit stays off: lines are full prices, so the total is their sum less the credit.
+  const credit = approvalCreditCents(current);
   const amount =
-    lines.length > 0 ? optionsTotal(lines) : Math.round(Number(input.newAmount) * 100) / 100;
+    lines.length > 0 ? changeTotalFromLines(lines, credit) : Math.round(Number(input.newAmount) * 100) / 100;
+  if (lines.length > 0 && amount < 0) {
+    return { ok: false, error: "The lines add up to less than the customer's approval credit. Check the amounts." };
+  }
   if (!Number.isFinite(amount) || amount < 0 || amount > 99_999_999) {
     return { ok: false, error: "Enter a valid new total for the job." };
   }
@@ -94,7 +100,7 @@ export async function requestChange(
   // "as approved" line isn't a change.
   const linesChanged =
     changeLines !== null &&
-    !sameChangeLines(changeLines, changeStartLines(boughtLines(existing), current.quote_amount, current.service));
+    !sameChangeLines(changeLines, changeStartLines(boughtLines(existing), current.quote_amount, current.service, credit));
   if (toCents(amount) === toCents(current.quote_amount) && !linesChanged) {
     return { ok: false, error: "That's the same total they already agreed to. Change the figure, or just call them." };
   }

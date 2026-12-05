@@ -314,16 +314,37 @@ export function boughtLines(
 
 // A change is nearly always "same job, plus this". A one-price job starts with one line carrying its
 // agreed total, so an added line adds money instead of becoming the whole new price.
+// The approval credit stays off the job through every change: the lines are full prices (as on the quote),
+// the credit is its own row under them, so a one-price job's line is the agreed total plus the credit.
 export function changeStartLines(
   bought: ChangeLineDraft[],
   agreedTotal: number | string | null,
   service: string | null,
+  creditCents = 0,
 ): ChangeLineDraft[] {
   if (bought.length > 0) return bought;
-  const amount = optionAmount({ amount: agreedTotal });
-  if (amount <= 0) return [];
+  // The credit counts before the empty check: a $100 job that took the credit ends at $0, and its line is $100.
+  const cents = Math.round(optionAmount({ amount: agreedTotal }) * 100) + Math.max(0, Math.round(creditCents));
+  if (cents <= 0) return [];
+  const amount = cents / 100;
   const what = (service ?? "").trim();
   return [{ title: (what ? `${what}, as approved` : "Original job, as approved").slice(0, OPTION_TITLE_MAX), description: null, amount }];
+}
+
+/** The approval credit on a job, in whole cents; 0 when the customer didn't take it. */
+export function approvalCreditCents(q: { approval_credit_cents?: number | null }): number {
+  const c = Math.round(Number(q.approval_credit_cents ?? 0));
+  return Number.isFinite(c) && c > 0 ? c : 0;
+}
+
+/**
+ * A change order's new total from its lines: their sum less the approval credit, in dollars to the cent. The
+ * database checks the same sum when the change is approved (apply_change_response_core). Negative when the
+ * credit is more than the lines, which callers refuse.
+ */
+export function changeTotalFromLines(lines: { amount: number | string }[], creditCents: number): number {
+  const cents = lines.reduce((sum, l) => sum + Math.round(optionAmount(l) * 100), 0) - Math.max(0, creditCents);
+  return cents / 100;
 }
 
 export function sameChangeLines(a: ChangeLineDraft[], b: ChangeLineDraft[]): boolean {

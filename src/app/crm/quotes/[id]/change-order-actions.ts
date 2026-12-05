@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { getSession } from "@/lib/crm/auth";
-import { optionsTotal, firstNameOf, parseDollars } from "@/lib/crm/constants";
+import { approvalCreditCents, changeTotalFromLines, firstNameOf, parseDollars } from "@/lib/crm/constants";
 import { isRecordedMethod, toCents, usd, type RecordedMethod } from "@/lib/crm/fees";
 import { notifyChangeRequested, notifyChangeWithdrawn, type SendResult } from "@/lib/crm/notify";
 import {
@@ -81,8 +81,8 @@ export async function sendChangeOrder(_prev: ChangeState, formData: FormData): P
   // Applying without asking is owner-only (enforced here, not just hidden on
   // the card). A contractor's change may only raise the total, since they can
   // reach the customer's Approve themselves. With lines the total is their sum,
-  // as requestChange computes; non-numbers are left for requestChange to refuse.
-  const newTotal = lines.length > 0 ? optionsTotal(lines) : Number(raw);
+  // less the approval credit, as requestChange computes; non-numbers are left for requestChange to refuse.
+  const newTotal = lines.length > 0 ? changeTotalFromLines(lines, approvalCreditCents(current)) : Number(raw);
   const notAllowed = changeOrderRefusal(session.staff.role, {
     agreed,
     customerName: current.name,

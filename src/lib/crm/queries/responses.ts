@@ -229,6 +229,10 @@ export async function recordCustomerResponse(
       const base = patch.quote_amount ?? q.quote_amount;
       if (base != null) {
         patch.quote_amount = Math.max(0, Math.round((Number(base) - DECLINE_CREDIT) * 100) / 100);
+        // What actually came off (less than the full credit on a tiny job), kept so every later screen, change
+        // order and agreement can show it.
+        const taken = Math.round(Number(base) * 100) - Math.round(patch.quote_amount * 100);
+        patch.approval_credit_cents = taken > 0 ? taken : null;
       }
     }
     eventType = "customer_accepted";
@@ -295,6 +299,8 @@ export async function recordCustomerResponse(
       type: eventType,
       meta: {
         discount: Boolean(input.discount),
+        // Cents off for the approval credit, when this approval took it.
+        credit_cents: patch.approval_credit_cents ?? null,
         preferred_dates: patch.preferred_dates ?? null,
         preferred_times: patch.preferred_times ?? null,
         chosen_package: chosenPackage?.title ?? null,

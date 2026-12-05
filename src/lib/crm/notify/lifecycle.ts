@@ -36,6 +36,14 @@ function chosenBlockPriced(q: QuoteInfo): string[] {
   ];
 }
 
+// The approval credit, said outright: the items above are full prices and the amount already has it off, so
+// without this line they don't add up and nobody knows why.
+function creditBlock(q: QuoteInfo): string[] {
+  const cents = Math.round(Number(q.approval_credit_cents ?? 0));
+  if (!(cents > 0)) return [];
+  return block("Approval credit:", `Took ${usd(cents / 100)} off to approve. Their total already has it off.`);
+}
+
 export async function notifyNewQuote(
   q: QuoteInfo,
   contractorPhone?: string | null,
@@ -392,6 +400,7 @@ export async function notifyNeedsScheduling(q: QuoteInfo, contractorPhone?: stri
       ...block("Customer:", q.name),
       ...block("Amount:", usd(q.quote_amount)),
       ...chosenBlockPriced(q),
+      ...creditBlock(q),
       ...wanted,
       "Needs a confirmed date and time.",
       "",
@@ -410,6 +419,7 @@ export async function notifyNeedsScheduling(q: QuoteInfo, contractorPhone?: stri
         customerBrief(q),
         "",
         ...chosenBlockPriced(q),
+        ...creditBlock(q),
         ...wanted,
         "Confirm the day that works:",
         jobLink(q.job_token ?? ""),

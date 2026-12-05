@@ -2,11 +2,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { requireSession } from "@/lib/crm/auth";
-import { firstNameOf, boughtLines, changeStartLines, QUOTE_TTL_DAYS, requestedVisitOf, visitDateOf } from "@/lib/crm/constants";
+import { approvalCreditCents, firstNameOf, boughtLines, changeStartLines, QUOTE_TTL_DAYS, requestedVisitOf, visitDateOf } from "@/lib/crm/constants";
 import { BUSINESS_TZ, todayYmd } from "@/lib/crm/clock";
 import { depositDueNowCents, toCents } from "@/lib/crm/fees";
 import { SITE_ORIGIN } from "@/lib/crm/env";
-import { dict, isLocale } from "@/lib/crm/i18n";
+import { dict, fill, isLocale } from "@/lib/crm/i18n";
 import { crmBase } from "@/lib/crm/nav";
 import { eventActor, eventText, quoteSends } from "@/lib/crm/events";
 import { signMediaPath } from "@/lib/crm/media-token";
@@ -406,7 +406,8 @@ export default async function QuoteDetail({ params }: { params: Promise<{ id: st
                 }
                 workCompleted={Boolean(quote.completed_at)}
                 pending={pendingChange}
-                lines={changeStartLines(boughtLines(options), quote.quote_amount, quote.service)}
+                lines={changeStartLines(boughtLines(options), quote.quote_amount, quote.service, approvalCreditCents(quote))}
+                creditCents={approvalCreditCents(quote)}
                 jobHasLines={boughtLines(options).length > 0}
                 canBreakDown={packages.length === 0}
                 canApplyAgreed={isOwner}
@@ -434,6 +435,11 @@ export default async function QuoteDetail({ params }: { params: Promise<{ id: st
           {/* From approval on: deposits come long before the work is done. */}
           {money && (
             <div className="jb-o-step" id="payments">
+              {approvalCreditCents(quote) > 0 && (
+                <p className="crm-sm jb-credit" role="note">
+                  {fill(t.job.approvalCredit, { name: firstName, amount: usd(approvalCreditCents(quote)) })}
+                </p>
+              )}
               {payPlan.length > 0 && (
                 <p className="crm-muted crm-sm jb-payplan">
                   {firstName} plans to pay the contractor by <strong>{methodList(payPlan)}</strong>.
