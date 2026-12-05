@@ -123,6 +123,16 @@ export function readSigners(resp: unknown): { submissionId: number; signers: Sig
   return { submissionId: subId, signers };
 }
 
+/**
+ * The contractor's own DocuSeal signing page (https://docuseal.com/s/<slug>): texted to them and opened from the
+ * documents page. It needs no CRM login. Only ever the Contractor's link, never the customer's; null when there is
+ * no usable https link.
+ */
+export function contractorSignLink(signers: readonly Signer[]): string | null {
+  const src = signers.find((s) => s.role === "Contractor")?.embed_src ?? null;
+  return src && /^https:\/\/\S+$/.test(src) ? src : null;
+}
+
 // ── Webhooks ────────────────────────────────────────────────────────────────
 
 export type DocusealEvent = {

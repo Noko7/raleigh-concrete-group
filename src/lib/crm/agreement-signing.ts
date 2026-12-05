@@ -1,8 +1,9 @@
 // Server-only: sending a saved agreement version for signature through DocuSeal, and following it to the end.
 //
 //   send     the newest saved version goes to DocuSeal exactly as stored (POST /submissions/html). The agreement
-//            becomes `sent` and its text is frozen. If the owner sent it, the contractor is texted a link to sign
-//            in the CRM; a contractor who sent it signs right there.
+//            becomes `sent` and its text is frozen. The contractor is texted their own DocuSeal signing link
+//            (whoever pressed Send), which opens DocuSeal's signing page directly: no CRM login. The documents
+//            page also has a "Sign in DocuSeal" button that opens the same link.
 //            DocuSeal also emails the signers in order (order "preserved"): the contractor at once, the customer
 //            once the contractor has signed. A submission DocuSeal created but this site never recorded (a send
 //            that timed out) is withdrawn when its first signature arrives, so the customer's link to it is dead.
@@ -21,7 +22,7 @@
 // moves nothing twice and texts nobody twice.
 import { randomBytes } from "node:crypto";
 
-import { anySubmissionId, buildSubmissionRequest, readSigners, SENDABLE, transitionFor, type AgreementSigningStatus, type DocusealEvent, type Signer } from "./docuseal-core";
+import { anySubmissionId, buildSubmissionRequest, contractorSignLink, readSigners, SENDABLE, transitionFor, type AgreementSigningStatus, type DocusealEvent, type Signer } from "./docuseal-core";
 import { archiveSubmission, createHtmlSubmission, docusealConfigured, getSubmission, storeSignedFile } from "./docuseal";
 import { parseBody, sendProblems } from "./agreement-doc";
 import { jobMoney, moneyMatches } from "./agreement-versions";
@@ -191,13 +192,17 @@ export async function sendForSigning(session: Session, quote: Quote, agreement: 
   }
   await addAdminEvent(quote.id, "agreement_sent", { agreement_id: agreement.id, version_no: version.version_no, by: session.staff.id });
 
-  // The contractor signs first. If someone else pressed Send, they get a text pointing to the job's documents.
-  if (session.staff.id !== contractor.id && contractor.phone) {
+  // The contractor signs first: they're texted their own DocuSeal signing link (no CRM login needed, works on a
+  // phone), whoever pressed Send. Only the Contractor's link is ever texted here, never the customer's.
+  const contractorLink = contractorSignLink(read.signers);
+  if (contractor.phone && contractorLink) {
     await sendSms(
       contractor.phone,
-      text([`Please sign the agreement for ${body.values.customer_name} (v${version.version_no}).`, "", hubLink(quote.id)]),
+      text([`Please sign the agreement for ${body.values.customer_name} (v${version.version_no}). Sign here:`, "", contractorLink]),
       { quoteId: quote.id, kind: "agreement_sign_crew", role: "crew" },
     ).catch(() => {});
+  } else if (!contractorLink) {
+    console.error("[signing] no contractor DocuSeal link to text for agreement", agreement.id);
   }
   return { ok: true };
 }
