@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { longDate, METHOD_NAMES, money, WORK_NOTE, type AgreementBody } from "@/lib/crm/agreement-doc";
+import { longDate, METHOD_NAMES, money, paymentLabel, priceSummary, WORK_NOTE, type AgreementBody } from "@/lib/crm/agreement-doc";
 
 // The agreement laid out as the page it will be, with every section's text editable in place: click a paragraph
 // and type, like the proposal builder. Plain text only (a line starting "- " is a bullet, **bold** is bold, the
@@ -56,6 +56,7 @@ export function PageEditor({
   onTyping: () => void;
 }) {
   const v = body.values;
+  const sum = priceSummary(v);
   const work = body.blocks.filter((b) => b.kind === "work");
   const rest = body.blocks.filter((b) => b.kind !== "work");
   const row = (label: string, value: string) => (
@@ -67,7 +68,7 @@ export function PageEditor({
 
   return (
     <div className="pe-page" aria-label="The agreement, editable in place">
-      <p className="pe-tip">Click any paragraph to edit it. Names, phone numbers and money are set in the form.</p>
+      <p className="pe-tip">Click any paragraph to edit it. Names, phone numbers, line items and money are set in the form.</p>
       <h1>Customer Agreement &amp; Work Authorization</h1>
       {v.replaces_signed_on && <p className="pe-center"><strong>AMENDED AGREEMENT: replaces the version signed on {longDate(v.replaces_signed_on)}</strong></p>}
       <table className="pe-table">
@@ -95,9 +96,24 @@ export function PageEditor({
       <h2>Price &amp; Payment</h2>
       <table className="pe-table">
         <tbody>
+          {v.line_items.map((l, i) => (
+            <tr key={`line-${i}`}>
+              <td>
+                {l.title || <span className="pe-blank">missing</span>}
+                {l.description.trim() && <span className="pe-line-desc">{l.description.trim()}</span>}
+              </td>
+              <td>{money(l.amount_cents)}</td>
+            </tr>
+          ))}
           {row("Total price", `${money(v.total_cents)} ${v.tax_mode === "includes_tax" ? "(includes all sales tax and fees)" : "(plus tax & any permit fees)"}`)}
-          {row("Deposit due to schedule", money(v.deposit_cents))}
-          {row("Balance due at completion", money(v.total_cents - v.deposit_cents))}
+          {v.payments.map((p, i) => (
+            <tr key={`paid-${i}`}>
+              <th>Less {paymentLabel(p).replace(/^P/, "p")}</th>
+              <td>{money(-p.amount_cents)}</td>
+            </tr>
+          ))}
+          {row(v.payments.length ? "Deposit still due to schedule" : "Deposit due to schedule", money(sum.depositDueCents))}
+          {row("Balance due at completion", money(sum.balanceCents))}
         </tbody>
       </table>
       <p>

@@ -2,13 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { DocusealForm } from "@docuseal/react";
 
 import { cancelSigningAction } from "./agreement-actions";
 
-// Where an agreement is in signing, on the job's documents page. The contractor signs here, embedded (or from
-// DocuSeal's email); the customer signs on their own page (/sign/<token>) or from DocuSeal's email, either only
-// once the contractor has. The owner sees the customer's link to resend.
+// Where an agreement is in signing, on the job's documents page. The contractor signs on DocuSeal's own signing
+// page: they're texted that link when it's sent, and on their turn this panel has a "Sign in DocuSeal" button that
+// opens it in a new tab (no embedded form, which didn't work on some phones). The customer signs on their own page
+// (/sign/<token>) or from DocuSeal's email, only once the contractor has. The owner sees the customer's link to resend.
 export type SigningView = {
   status: string;
   versionNo: number | null;
@@ -17,6 +17,7 @@ export type SigningView = {
   signedAt: string | null;
   expiresAt: string | null;
   declineReason: string | null;
+  /** The contractor's own DocuSeal signing link; only for the contractor themselves. */
   contractorEmbed: string | null;
   /** The owner's view only. */
   customerLink: string | null;
@@ -64,12 +65,14 @@ export function SigningPanel({ quoteId, view, isContractor, isOwner }: { quoteId
       {view.status === "sent" && isContractor && view.contractorEmbed && (
         <div className="sp-form">
           <p>
-            <strong>Your signature comes first.</strong> Read it through, then sign. The customer gets their link as soon as you&apos;re done.
+            <strong>Your signature comes first.</strong> Read it through in DocuSeal, then sign. The customer gets their link as soon as you&apos;re done.
           </p>
-          <DocusealForm src={view.contractorEmbed} withTitle={false} withDownloadButton={false} onComplete={() => setTimeout(() => router.refresh(), 2500)} />
+          <a className="crm-btn crm-btn-primary" href={view.contractorEmbed} target="_blank" rel="noreferrer">
+            Sign in DocuSeal
+          </a>
         </div>
       )}
-      {view.status === "sent" && !isContractor && <p className="crm-sm">Waiting on the contractor to sign, on this page.</p>}
+      {view.status === "sent" && !isContractor && <p className="crm-sm">Waiting on the contractor to sign in DocuSeal.</p>}
       {view.status === "contractor_signed" && (
         <div className="crm-sm">
           <p>

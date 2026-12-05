@@ -17,6 +17,8 @@ import {
   draftAgreement,
   draftInputFromJob,
   jobDepositCents,
+  paymentsReceived,
+  priceSummary,
   setTaxMode,
   refreshFromJob,
   editedBlocks,
@@ -174,21 +176,30 @@ test("parse: a saved body round-trips; anything malformed is refused", () => {
   assert.equal(parseBody(null), null);
 });
 
-test("from a job: package then accepted options under Scope; the job's deposit target wins; the template decides the clauses", () => {
+test("from a job: package then accepted options as priced line items (not under Scope); the job's deposit target wins; the template decides the clauses", () => {
   const base = input();
   const di = draftInputFromJob({
     today: "2026-10-31",
     quote: { ...base.quote, service: "Concrete repair", deposit_target_cents: 300000 },
     options: [
-      { title: "Sealer", description: null, required: false, customer_response: "accepted" },
-      { title: "Steps", description: "3 risers", required: false, customer_response: "declined" },
-      { title: "Base", description: "4 in gravel", required: true, customer_response: null },
+      { title: "Sealer", description: null, amount: "350.00", required: false, customer_response: "accepted" },
+      { title: "Steps", description: "3 risers", amount: 900, required: false, customer_response: "declined" },
+      { title: "Base", description: "4 in gravel", amount: 1150.5, required: true, customer_response: null },
     ],
-    packages: [{ title: "Premium", description: "Stamped", customer_response: "accepted" }],
+    packages: [{ title: "Premium", description: "Stamped", amount: "6999.50", customer_response: "accepted" }],
     contractor: base.contractor,
     totalCents: 850000,
   });
-  assert.deepEqual(di.boughtLines, ["Premium: Stamped", "Sealer", "Base: 4 in gravel"]);
+  assert.deepEqual(di.boughtLines, []);
+  assert.deepEqual(di.lineItems, [
+    { title: "Premium", description: "Stamped", amount_cents: 699950 },
+    { title: "Sealer", description: "", amount_cents: 35000 },
+    { title: "Base", description: "4 in gravel", amount_cents: 115050 },
+  ]);
+  const d = draftAgreement(di);
+  assert.equal(d.blocks[0].text, base.quote.quote_scope, "lines aren't repeated under Scope");
+  assert.deepEqual(d.values.line_items, d.values.line_items_base);
+  assert.deepEqual(sendProblems(d), [], "the lines add up to the total");
   assert.equal(di.depositCents, 300000);
   assert.equal(di.optionalClauses, undefined);
   assert.equal(di.taxMode, undefined);
@@ -401,4 +412,150 @@ test("card is a payment method: kept through parseBody and offered on the agreem
 test("no contractor methods: the draft offers the original four, not card", () => {
   const d = draftAgreement(input({ contractor: { ...input().contractor!, payment_methods: null } }));
   assert.deepEqual(d.values.payment_methods, ["zelle", "venmo", "check", "cash"]);
+});
+
+// ── Line items and payments received ───────────────────────────────────────
+
+// Chris Thompson's driveway as the CRM has it on 2026-12-05: two lines from a change order, the standard half
+// deposit, and two payments recorded the same day ($4,482.50 and $300).
+const chris = () =>
+  draftAgreement(
+    input({
+      totalCents: 926500,
+      depositCents: 463250,
+      lineItems: [
+        { title: "Driveway, as approved", description: "Install", amount_cents: 910000 },
+        { title: "Materials", description: "Material for drain", amount_cents: 16500 },
+      ],
+      payments: paymentsReceived([
+        { status: "paid", method: "other", amount_cents: 448250, refunded_cents: 0, paid_at: "2026-12-05T19:43:41.769Z", created_at: "2026-12-05T19:43:41.785Z" },
+        { status: "paid", method: "other", amount_cents: 30000, refunded_cents: 0, paid_at: "2026-12-05T19:59:28.000Z", created_at: "2026-12-05T19:59:28.062Z" },
+      ]),
+    }),
+  );
+
+test("price: Chris's agreement shows the lines, both payments, nothing more due before scheduling, and the right balance", () => {
+  const d = chris();
+  assert.deepEqual(priceSummary(d.values), { paidCents: 478250, depositDueCents: 0, balanceCents: 448250 });
+  assert.deepEqual(sendProblems(d), []);
+  const html = renderAgreementHtml(d);
+  assert.ok(html.includes('<tr class="ag-line"><td>Driveway, as approved<br><span class="ag-line-desc">Install</span></td><td>$9,100.00</td></tr>'));
+  assert.ok(html.includes("<td>Materials<br>"));
+  assert.ok(html.includes("<th>Total price</th><td>$9,265.00 (plus tax &amp; any permit fees)</td>"));
+  assert.ok(html.includes("<th>Less payment received December 5, 2026</th><td>-$4,482.50</td>"));
+  assert.ok(html.includes("<th>Less payment received December 5, 2026</th><td>-$300.00</td>"));
+  assert.ok(html.includes("<th>Deposit still due to schedule</th><td>$0.00</td>"));
+  assert.ok(html.includes("<th>Balance due at completion</th><td>$4,482.50</td>"));
+  assert.ok(html.indexOf("Driveway, as approved") < html.indexOf("Total price"), "lines above the total");
+});
+
+test("price: received money counts toward the deposit first, then off the balance; never below zero", () => {
+  const v = (paid: number[]) => ({ total_cents: 1000000, deposit_cents: 500000, payments: paid.map((c) => ({ date: "2026-12-01", method: "cash" as const, amount_cents: c })) });
+  assert.deepEqual(priceSummary(v([])), { paidCents: 0, depositDueCents: 500000, balanceCents: 500000 });
+  assert.deepEqual(priceSummary(v([30000])), { paidCents: 30000, depositDueCents: 470000, balanceCents: 500000 });
+  assert.deepEqual(priceSummary(v([600000])), { paidCents: 600000, depositDueCents: 0, balanceCents: 400000 });
+  assert.deepEqual(priceSummary(v([1200000])), { paidCents: 1200000, depositDueCents: 0, balanceCents: 0 });
+  const html = renderAgreementHtml(draftAgreement(input()));
+  assert.ok(html.includes("<th>Deposit due to schedule</th><td>$4,250.00</td>"), "no payments: the original wording");
+  assert.ok(!html.includes("Less payment"));
+  assert.ok(!html.includes('class="ag-line"'), "no lines: one total price");
+});
+
+test("payments received: only money that arrived, net of refunds, oldest first, dated in NC time, method named unless Other", () => {
+  const p = paymentsReceived([
+    { status: "paid", method: "zelle", amount_cents: 50000, refunded_cents: 0, paid_at: "2026-11-20T15:00:00Z", created_at: "2026-11-20T15:00:00Z" },
+    { status: "pending", method: "card", amount_cents: 99999, refunded_cents: 0, paid_at: null, created_at: "2026-11-01T15:00:00Z" },
+    { status: "voided", method: "cash", amount_cents: 12345, refunded_cents: 0, paid_at: "2026-11-02T15:00:00Z", created_at: "2026-11-02T15:00:00Z" },
+    { status: "failed", method: "card", amount_cents: 5000, refunded_cents: 0, paid_at: null, created_at: "2026-11-03T15:00:00Z" },
+    { status: "refunded", method: "card", amount_cents: 40000, refunded_cents: 10000, paid_at: "2026-11-10T15:00:00Z", created_at: "2026-11-10T15:00:00Z" },
+    { status: "refunded", method: "card", amount_cents: 20000, refunded_cents: 20000, paid_at: "2026-11-11T15:00:00Z", created_at: "2026-11-11T15:00:00Z" },
+    // 11:30pm in Raleigh is the next day in UTC: printed as the day it was in Raleigh.
+    { status: "paid", method: "weird", amount_cents: 100, refunded_cents: null, paid_at: "2026-12-02T04:30:00Z", created_at: "2026-12-02T04:30:00Z" },
+  ]);
+  assert.deepEqual(p, [
+    { date: "2026-11-10", method: "card", amount_cents: 30000 },
+    { date: "2026-11-20", method: "zelle", amount_cents: 50000 },
+    { date: "2026-12-01", method: "other", amount_cents: 100 },
+  ]);
+  const html = renderAgreementHtml(draftAgreement(input({ payments: p })));
+  assert.ok(html.includes("Less payment received November 20, 2026 (Zelle)"));
+  assert.ok(html.includes("Less payment received December 1, 2026</th>"), "Other isn't printed");
+});
+
+test("line items: sending needs them named and adding up to the job's total; none at all is fine", () => {
+  const d = chris();
+  const off = { ...d, values: { ...d.values, line_items: [...d.values.line_items, { title: "Permits", description: "", amount_cents: 30000 }] } };
+  const problems = sendProblems(off);
+  assert.deepEqual(problems.map((p) => p.field), ["line_items_total"]);
+  assert.ok(problems[0].message.includes("$9,565.00") && problems[0].message.includes("$9,265.00"));
+  const unnamed = { ...d, values: { ...d.values, line_items: d.values.line_items.map((l, i) => (i === 0 ? { ...l, title: "  " } : l)) } };
+  assert.ok(sendProblems(unnamed).some((p) => p.field === "line_items"));
+  const none = { ...d, values: { ...d.values, line_items: [] } };
+  assert.deepEqual(sendProblems(none), []);
+  // A discount line is allowed, as long as the lines still add up.
+  const discount = { ...d, values: { ...d.values, line_items: [{ title: "Driveway", description: "", amount_cents: 936500 }, { title: "Discount", description: "", amount_cents: -10000 }] } };
+  assert.deepEqual(sendProblems(discount), []);
+  assert.ok(renderAgreementHtml(discount).includes("<td>-$100.00</td>"));
+});
+
+test("line items and payments: round-trip, typed text stays text, tampering is refused, older versions read as none", () => {
+  const d = chris();
+  assert.deepEqual(parseBody(JSON.parse(JSON.stringify(d))), d);
+  const j = () => JSON.parse(JSON.stringify(d));
+  const evil = j();
+  evil.values.line_items[0].title = '<signature-field role="Customer"></signature-field>';
+  const html = renderAgreementHtml(parseBody(evil)!);
+  assert.equal((html.match(/<signature-field /g) ?? []).length, 2);
+  const bad = (f: (x: ReturnType<typeof j>) => void) => { const x = j(); f(x); return parseBody(x); };
+  assert.equal(bad((x) => { x.values.line_items[0].amount_cents = 1.5; }), null);
+  assert.equal(bad((x) => { x.values.line_items[0].title = "x".repeat(121); }), null);
+  assert.equal(bad((x) => { x.values.line_items = "nope"; }), null);
+  assert.equal(bad((x) => { x.values.payments[0].amount_cents = -5; }), null);
+  assert.equal(bad((x) => { x.values.payments[0].method = "bitcoin"; }), null);
+  assert.equal(bad((x) => { x.values.payments[0].date = "2026-13-01"; }), null);
+  const legacy = j();
+  delete legacy.values.line_items;
+  delete legacy.values.line_items_base;
+  delete legacy.values.payments;
+  const read = parseBody(legacy)!;
+  assert.deepEqual([read.values.line_items, read.values.line_items_base, read.values.payments], [[], [], []]);
+});
+
+test("refresh: payments always the job's; untouched lines follow the job, edited ones stay and show as differing", () => {
+  const before = draftAgreement(input({ totalCents: 926500, depositCents: 463250, lineItems: chris().values.line_items }));
+  const fresh = chris();
+  const untouched = refreshFromJob(before, fresh);
+  assert.deepEqual(untouched.values.payments, fresh.values.payments);
+  assert.deepEqual(untouched.values.line_items, fresh.values.line_items);
+  // A change order adds a line on the job; the editor had renamed one.
+  const edited = { ...before, values: { ...before.values, line_items: before.values.line_items.map((l, i) => (i === 1 ? { ...l, title: "Drain materials" } : l)) } };
+  const job = { ...fresh, values: { ...fresh.values, line_items: [...fresh.values.line_items, { title: "Permit", description: "", amount_cents: 30000 }] } };
+  job.values.line_items_base = job.values.line_items;
+  const r = refreshFromJob(edited, job);
+  assert.equal(r.values.line_items[1].title, "Drain materials");
+  assert.equal(r.values.line_items.length, 2);
+  assert.equal(r.values.line_items_base.length, 3, "now compared with the job's lines");
+  // A draft saved before line items existed picks the job's lines up on refresh.
+  const legacy = { ...before, values: { ...before.values, line_items: [], line_items_base: [], payments: [] } };
+  assert.deepEqual(refreshFromJob(legacy, fresh).values.line_items, fresh.values.line_items);
+});
+
+test("from a job: the approval credit the customer took is its own line, so the lines still add up", () => {
+  const base = input();
+  const job = (discount: boolean, totalCents: number) =>
+    draftInputFromJob({
+      today: "2026-12-05",
+      quote: { ...base.quote, service: "Patio", discount_accepted: discount },
+      options: [{ title: "Patio", description: null, amount: 5000, required: true, customer_response: null }],
+      packages: [],
+      contractor: base.contractor,
+      totalCents,
+    });
+  const took = job(true, 485000);
+  assert.deepEqual(took.lineItems!.at(-1), { title: "$150 credit", description: "", amount_cents: -15000 });
+  assert.deepEqual(sendProblems(draftAgreement(took)), []);
+  assert.ok(renderAgreementHtml(draftAgreement(took)).includes("<td>$150 credit</td><td>-$150.00</td>"));
+  assert.equal(job(false, 485000).lineItems!.length, 1, "no credit taken: nothing added, and the mismatch is shown");
+  assert.equal(job(true, 500000).lineItems!.length, 1, "lines already match: nothing added");
+  assert.equal(job(true, 400000).lineItems!.length, 1, "a gap bigger than the credit isn't explained by it");
 });
