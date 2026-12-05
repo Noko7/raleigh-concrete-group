@@ -346,3 +346,20 @@ export async function lastMessageOf(session: Session, quoteId: string, kind: str
   if (!res.ok) return null;
   return ((await res.json()) as QuoteMessage[])[0] ?? null;
 }
+
+/**
+ * The newest customer text of this kind on a job raised since `sinceIso`, or null if there's none or the log
+ * couldn't be read. For showing whether one is held, sent, failed or cancelled.
+ */
+export async function latestCustomerText(quoteId: string, kind: string, sinceIso: string): Promise<QuoteMessage | null> {
+  try {
+    const res = await pgAdmin(
+      `quote_messages?quote_id=eq.${encodeURIComponent(quoteId)}&kind=eq.${encodeURIComponent(kind)}` +
+        `&role=eq.customer&created_at=gte.${encodeURIComponent(sinceIso)}&select=*&order=created_at.desc&limit=1`,
+    );
+    if (!res.ok) return null;
+    return ((await res.json()) as QuoteMessage[])[0] ?? null;
+  } catch {
+    return null;
+  }
+}

@@ -30,6 +30,7 @@ import { methodsFromSignedValues } from "./pay-methods";
 import { canEditJobAgreement } from "./documents";
 import { SITE_ORIGIN } from "./env";
 import { alertOwner, sendSms, sendSmsResult } from "./notify/send";
+import { CUSTOMER_SIGN_TEXT_KIND } from "./signing-text";
 import { BUSINESS, firstName, text } from "./notify/format";
 import { addAdminEvent } from "./queries";
 import { pgAdmin } from "./rest";
@@ -315,9 +316,11 @@ async function act(agreement: AgreementForEvent & { quote: NonNullable<Agreement
       const sent = await sendSmsResult(
         q.phone,
         text([`Hi ${firstName(q.name)},`, "your contractor has signed your agreement. Please read and sign it here:", "", signLink(links.sign_token), "", BUSINESS]),
-        { quoteId: q.id, kind: "agreement_sign_customer", role: "customer" },
+        { quoteId: q.id, kind: CUSTOMER_SIGN_TEXT_KIND, role: "customer" },
       ).catch(() => null);
-      if (sent?.ok) await patchSigning(agreement.id, { customer_texted_at: new Date().toISOString() });
+      // Held for quiet hours counts: it's on the queue and goes out in the morning. The panel reads the queued row
+      // to say when (signing-text.ts).
+      if (sent?.ok || sent?.held) await patchSigning(agreement.id, { customer_texted_at: new Date().toISOString() });
     }
     // The owner hears too, unless the owner is the contractor who just signed. The status has already moved, so a
     // failure here is logged rather than thrown (a retry would find it "already moved" and text nobody anyway).

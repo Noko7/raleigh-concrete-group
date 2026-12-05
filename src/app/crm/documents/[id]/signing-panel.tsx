@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
+import type { LinkTextState } from "@/lib/crm/signing-text";
 import { cancelSigningAction } from "./agreement-actions";
 
 // Where an agreement is in signing, on the job's documents page. The contractor signs on DocuSeal's own signing
@@ -21,7 +22,8 @@ export type SigningView = {
   contractorEmbed: string | null;
   /** The owner's view only. */
   customerLink: string | null;
-  customerTexted: boolean;
+  /** Whether the customer has their link by text: sent, held on the queue (quiet hours), or not. */
+  customerText: LinkTextState;
   hasPdf: boolean;
   hasAudit: boolean;
   agreementId: string;
@@ -77,7 +79,11 @@ export function SigningPanel({ quoteId, view, isContractor, isOwner }: { quoteId
         <div className="crm-sm">
           <p>
             Waiting on the customer.{" "}
-            {view.customerTexted ? "They were texted their link." : "Their link couldn't be texted (no phone on the job, or the text failed): send it to them."}
+            {view.customerText.state === "texted"
+              ? "They were texted their link."
+              : view.customerText.state === "queued"
+                ? `Their link goes out by text ${day(view.customerText.sendAfter)}${view.customerText.quietHours ? " (quiet hours)" : ", when the text is tried again"}.`
+                : "Their link couldn't be texted (no phone on the job, or the text failed or was cancelled): send it to them."}
           </p>
           {view.customerLink && (
             <div className="sp-link">

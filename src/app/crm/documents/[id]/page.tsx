@@ -5,7 +5,7 @@ import { requireSession } from "@/lib/crm/auth";
 import { isLocale } from "@/lib/crm/i18n";
 import { crmBase } from "@/lib/crm/nav";
 import { jobLedger } from "@/lib/crm/payments";
-import { getQuote, listAgreementsForQuote } from "@/lib/crm/queries";
+import { getQuote, latestCustomerText, listAgreementsForQuote, type QuoteMessage } from "@/lib/crm/queries";
 import { listReceiptsForJob, receiptRowsFor } from "@/lib/crm/receipts";
 import { JobReceipts } from "@/app/crm/quotes/[id]/job-receipts";
 import { CLOSED_FOR_EDITS, canEditJobAgreement, editableAgreement, getVersion, listVersions } from "@/lib/crm/agreement-versions";
@@ -21,6 +21,7 @@ import { docusealConfigured } from "@/lib/crm/docuseal";
 import { contractorSignLink, SENDABLE, type AgreementSigningStatus } from "@/lib/crm/docuseal-core";
 import { RestartAgreement, StartAgreement } from "./start-agreement";
 import { templateChoices } from "@/lib/crm/templates";
+import { CUSTOMER_SIGN_TEXT_KIND, customerLinkText } from "@/lib/crm/signing-text";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,11 @@ export default async function JobDocuments({ params }: { params: Promise<{ id: s
   // the customer's.
   const found = current?.docuseal_submission_id ? await signingFor(current.id).catch(() => null) : null;
   const links = found && found.submission_id === current?.docuseal_submission_id ? found : null;
+  // Once the contractor has signed, this send's text of the customer's link: held overnight, sent, or not.
+  const linkText =
+    current?.status === "contractor_signed" && links && current.sent_at
+      ? await latestCustomerText(quote.id, CUSTOMER_SIGN_TEXT_KIND, current.sent_at)
+      : null;
   // Agreements written in the CRM and set aside to start over: read-only, with their history.
   const earlier = agreements.filter((a) => a.id !== current?.id && a.current_version_id);
   const [versions, currentVersion, earlierVersions, picker] = await Promise.all([
@@ -95,7 +101,7 @@ export default async function JobDocuments({ params }: { params: Promise<{ id: s
       </div>
 
       {current && current.sent_at && current.status !== "pending" && (
-        <SigningPanel quoteId={quote.id} view={signingView(current, versions, links, { isOwner, staffId: session.staff.id })} isContractor={Boolean(links && session.staff.id === links.contractor_staff_id)} isOwner={isOwner} />
+        <SigningPanel quoteId={quote.id} view={signingView(current, versions, links, linkText, { isOwner, staffId: session.staff.id })} isContractor={Boolean(links && session.staff.id === links.contractor_staff_id)} isOwner={isOwner} />
       )}
 
       {current && currentBody ? (
@@ -157,6 +163,7 @@ function signingView(
   a: Agreement,
   versions: { id: string; version_no: number }[],
   links: SigningSecrets | null,
+  linkText: QuoteMessage | null,
   viewer: { isOwner: boolean; staffId: string },
 ): SigningView {
   const mine = links && viewer.staffId === links.contractor_staff_id;
@@ -170,7 +177,7 @@ function signingView(
     declineReason: a.decline_reason ?? null,
     contractorEmbed: mine ? contractorSignLink(links.signers) : null,
     customerLink: viewer.isOwner && links ? signLink(links.sign_token) : null,
-    customerTexted: Boolean(links?.customer_texted_at),
+    customerText: customerLinkText(links?.customer_texted_at ?? null, linkText),
     hasPdf: Boolean(a.signed_pdf_path && a.file_path),
     hasAudit: Boolean(a.audit_log_path),
     agreementId: a.id,
