@@ -202,6 +202,10 @@ async function wipeQuote(
     customer_response: null,
     customer_responded_at: null,
     customer_pay_methods: null,
+    // The approval credit went with that answer. Unchanged values pass the guards, so this is safe for anyone who
+    // may retract.
+    discount_accepted: false,
+    approval_credit_cents: null,
     status: "new",
   };
   for (const f of QUOTE_SECTION_FIELDS) patch[f] = null;

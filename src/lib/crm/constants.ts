@@ -323,9 +323,10 @@ export function changeStartLines(
   creditCents = 0,
 ): ChangeLineDraft[] {
   if (bought.length > 0) return bought;
-  const agreed = optionAmount({ amount: agreedTotal });
-  if (agreed <= 0) return [];
-  const amount = Math.round(agreed * 100 + Math.max(0, creditCents)) / 100;
+  // The credit counts before the empty check: a $100 job that took the credit ends at $0, and its line is $100.
+  const cents = Math.round(optionAmount({ amount: agreedTotal }) * 100) + Math.max(0, Math.round(creditCents));
+  if (cents <= 0) return [];
+  const amount = cents / 100;
   const what = (service ?? "").trim();
   return [{ title: (what ? `${what}, as approved` : "Original job, as approved").slice(0, OPTION_TITLE_MAX), description: null, amount }];
 }

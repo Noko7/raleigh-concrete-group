@@ -158,3 +158,14 @@ test("approval credit: read as whole cents, anything unusable is none", () => {
   assert.equal(approvalCreditCents({ approval_credit_cents: -5 }), 0);
   assert.equal(approvalCreditCents({ approval_credit_cents: Number.NaN }), 0);
 });
+
+test("approval credit: a job under the credit still starts from what they were quoted", () => {
+  // A $100 job took the credit and came to $0: its line is the $100, the $100 credit comes off below.
+  const start = changeStartLines([], "0.00", "Repair", 10000);
+  assert.deepEqual(start, [{ title: "Repair, as approved", description: null, amount: 100 }]);
+  assert.equal(changeTotalFromLines(start, 10000), 0);
+  // Adding $500 of work raises the total by $500, not $400.
+  assert.equal(changeTotalFromLines([...start, { title: "Extra", description: null, amount: 500 }], 10000), 500);
+  // Nothing agreed and no credit: still empty.
+  assert.deepEqual(changeStartLines([], "0.00", "Repair", 0), []);
+});

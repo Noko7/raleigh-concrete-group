@@ -41,7 +41,7 @@ function chosenBlockPriced(q: QuoteInfo): string[] {
 function creditBlock(q: QuoteInfo): string[] {
   const cents = Math.round(Number(q.approval_credit_cents ?? 0));
   if (!(cents > 0)) return [];
-  return block("Approval credit:", `Took ${usd(cents / 100)} off to approve. The amount already has it off.`);
+  return block("Approval credit:", `Took ${usd(cents / 100)} off to approve. Their total already has it off.`);
 }
 
 export async function notifyNewQuote(
