@@ -72,7 +72,7 @@ export function SigningPanel({ quoteId, view, isContractor, isOwner }: { quoteId
           </a>
         </div>
       )}
-      {view.status === "sent" && !isContractor && <p className="crm-sm">Waiting on the contractor to sign. They were texted their DocuSeal link.</p>}
+      {view.status === "sent" && !isContractor && <p className="crm-sm">Waiting on the contractor to sign in DocuSeal.</p>}
       {view.status === "contractor_signed" && (
         <div className="crm-sm">
           <p>
