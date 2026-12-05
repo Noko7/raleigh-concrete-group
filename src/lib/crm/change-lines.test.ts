@@ -13,7 +13,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { boughtLines, changeStartLines, optionsTotal, sameChangeLines } from "./constants.ts";
+import { approvalCreditCents, boughtLines, changeStartLines, changeTotalFromLines, optionsTotal, sameChangeLines } from "./constants.ts";
 
 const opt = (
   title: string,
@@ -119,4 +119,42 @@ test("no service name still reads as a sentence; no price starts empty", () => {
   assert.equal(changeStartLines([], 500, null)[0].title, "Original job, as approved");
   assert.equal(changeStartLines([], "  ", " ")[0]?.title ?? null, null);
   assert.deepEqual(changeStartLines([], null, "Patio"), []);
+});
+
+// The $150 approval credit: the job's lines are full prices and quote_amount is after the credit, so a change
+// order carries the credit as its own row. Before, a change built from the lines quietly charged it back.
+test("approval credit: a one-price job's line is the agreed total plus the credit", () => {
+  // Agreed $7,850 after a $150 credit: the line is the $8,000 they were quoted, the credit comes off below.
+  const start = changeStartLines([], "7850.00", "Patio", 15000);
+  assert.deepEqual(start, [{ title: "Patio, as approved", description: null, amount: 8000 }]);
+  assert.equal(changeTotalFromLines(start, 15000), 7850, "untouched: the same total they agreed to");
+  // Same job plus $1,390 of materials: up by exactly that, the credit kept.
+  assert.equal(changeTotalFromLines([...start, { title: "Materials", description: null, amount: 1390 }], 15000), 9240);
+  // No credit: as before.
+  assert.deepEqual(changeStartLines([], "7850.00", "Patio", 0), [{ title: "Patio, as approved", description: null, amount: 7850 }]);
+  assert.deepEqual(changeStartLines([], "7850.00", "Patio"), changeStartLines([], "7850.00", "Patio", 0));
+});
+
+test("approval credit: a job with lines keeps them at full price, and the total is their sum less the credit", () => {
+  const bought = [
+    { title: "Materials", description: null, amount: 4200 },
+    { title: "Labor", description: null, amount: 3800 },
+  ];
+  // The lines don't move: the credit is never spread into them.
+  assert.deepEqual(changeStartLines(bought, 7850, "Patio", 15000), bought);
+  assert.equal(changeTotalFromLines(bought, 15000), 7850);
+  assert.equal(changeTotalFromLines(bought, 0), optionsTotal(bought));
+  // Cents add up exactly, as the database checks them (string amounts as stored).
+  assert.equal(changeTotalFromLines([{ amount: "0.10" }, { amount: "0.20" }, { amount: "150.05" }], 15000), 0.35);
+  // Lines under the credit come out negative, which the server refuses.
+  assert.ok(changeTotalFromLines([{ amount: 100 }], 15000) < 0);
+});
+
+test("approval credit: read as whole cents, anything unusable is none", () => {
+  assert.equal(approvalCreditCents({ approval_credit_cents: 15000 }), 15000);
+  assert.equal(approvalCreditCents({ approval_credit_cents: 9999.6 }), 10000);
+  assert.equal(approvalCreditCents({ approval_credit_cents: null }), 0);
+  assert.equal(approvalCreditCents({}), 0);
+  assert.equal(approvalCreditCents({ approval_credit_cents: -5 }), 0);
+  assert.equal(approvalCreditCents({ approval_credit_cents: Number.NaN }), 0);
 });

@@ -138,6 +138,10 @@ export type Quote = {
   scheduled_by: string | null;
   scheduled_at: string | null;
   discount_accepted: boolean;
+  // Cents taken off when the customer approved with the decline-offer credit ("Take $150 off & approve"). Set
+  // with discount_accepted, only by the customer's approval; null when no credit was taken. Line items stay at
+  // their full prices, so they add up to quote_amount plus this.
+  approval_credit_cents?: number | null;
   visit_date: string | null;
   visit_time: string | null;
   gcal_event_id: string | null;

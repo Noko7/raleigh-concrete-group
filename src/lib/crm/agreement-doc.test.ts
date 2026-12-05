@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { REPAIR_SEED, STANDARD_SEED, defaultTemplateNameFor } from "./template-seeds.ts";
 import {
   BUILTIN_STANDARD,
+  linesTotalCents,
   addCustomBlock,
   parseSnapshot,
   parseTemplateBody,
@@ -558,4 +559,32 @@ test("from a job: the approval credit the customer took is its own line, so the 
   assert.equal(job(false, 485000).lineItems!.length, 1, "no credit taken: nothing added, and the mismatch is shown");
   assert.equal(job(true, 500000).lineItems!.length, 1, "lines already match: nothing added");
   assert.equal(job(true, 400000).lineItems!.length, 1, "a gap bigger than the credit isn't explained by it");
+});
+
+test("from a job: the credit recorded at approval is the one the agreement shows", () => {
+  const base = input();
+  const job = (credit: number | null, totalCents: number) =>
+    draftInputFromJob({
+      today: "2026-12-05",
+      quote: { ...base.quote, service: "Patio", discount_accepted: credit != null, approval_credit_cents: credit },
+      options: [{ title: "Patio", description: null, amount: 100, required: true, customer_response: null }],
+      packages: [],
+      contractor: base.contractor,
+      totalCents,
+    });
+  // A $100 job took $100 off (the credit never takes a job below zero): the recorded $100, not a guess.
+  const small = job(10000, 0);
+  assert.deepEqual(small.lineItems!.at(-1), { title: "$100.00 credit", description: "", amount_cents: -10000 });
+  assert.equal(linesTotalCents(draftAgreement(small).values), 0, "the lines add up to the $0 total");
+  // The full credit, recorded.
+  assert.equal(job(15000, 0).lineItems!.length, 1, "a recorded credit that does not match the gap: nothing added, the mismatch is shown");
+  const full = draftInputFromJob({
+    today: "2026-12-05",
+    quote: { ...base.quote, service: "Patio", discount_accepted: true, approval_credit_cents: 15000 },
+    options: [{ title: "Patio", description: null, amount: 5000, required: true, customer_response: null }],
+    packages: [],
+    contractor: base.contractor,
+    totalCents: 485000,
+  });
+  assert.deepEqual(full.lineItems!.at(-1), { title: "$150 credit", description: "", amount_cents: -15000 });
 });

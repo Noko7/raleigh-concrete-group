@@ -56,6 +56,8 @@ export type QuoteInfo = {
   // What the customer said yes/no to on an itemised quote. Only on texts sent
   // as they answer.
   chosen?: { accepted: ChosenOption[]; declined: ChosenOption[] } | null;
+  // Cents off for the approval credit ("Take $150 off & approve"), when the customer took it.
+  approval_credit_cents?: number | null;
 };
 
 export type ChosenOption = { title: string; amount: number };

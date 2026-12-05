@@ -94,6 +94,8 @@ export const es: Dict = {
     phone: "Teléfono",
     ccPhone: "Segundo número",
     ccPhoneHint: "recibe una copia de cada mensaje",
+    approvalCredit:
+      "{name} tomó el crédito de {amount} al aprobar. El total ya lo tiene restado; las partidas van a precio completo, y una orden de cambio mantiene el crédito.",
     email: "Correo electrónico",
     service: "Servicio",
     type: "Tipo",
@@ -483,6 +485,8 @@ export const es: Dict = {
     breakdownEmpty: "Opcional. Desglosa el nuevo total en materiales, mano de obra y lo demás, y el cliente ve cada partida. Déjalo vacío para enviar una sola cifra.",
     breakdownHint: "Empieza con lo que ya aceptó. Agrega una partida por lo nuevo, como más material, y el total sube esa cantidad. El cliente ve cada partida.",
     linesTitle: "Nuevo desglose del precio",
+    creditLine: "Crédito por aprobar",
+    creditHint: "{name} tomó el crédito de {amount} al aprobar. Se mantiene: se resta de estas partidas, así que el nuevo total es la suma de las partidas menos el crédito.",
     linesGone: "Se quita el desglose anterior y el trabajo vuelve a un solo precio.",
     sameTotalNewLines: "El mismo total que antes. Está aprobando el nuevo desglose.",
     lowerIsOffice: "Bajar un precio ya aprobado lo hace la oficina.",

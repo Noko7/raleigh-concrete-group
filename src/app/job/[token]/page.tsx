@@ -4,11 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { requireSession } from "@/lib/crm/auth";
-import { firstNameOf, boughtLines, changeStartLines, dollars, requestedVisitOf, STATUS_LABELS, visitDateOf } from "@/lib/crm/constants";
+import { approvalCreditCents, firstNameOf, boughtLines, changeStartLines, dollars, requestedVisitOf, STATUS_LABELS, visitDateOf } from "@/lib/crm/constants";
 import { BUSINESS_TZ, inQuietHours, todayYmd } from "@/lib/crm/clock";
-import { depositDueNowCents, toCents } from "@/lib/crm/fees";
+import { depositDueNowCents, toCents, usd } from "@/lib/crm/fees";
 import { crewEventText, quoteSends } from "@/lib/crm/events";
-import { dict, intlLocale, isLocale } from "@/lib/crm/i18n";
+import { dict, fill, intlLocale, isLocale } from "@/lib/crm/i18n";
 import { crmBase } from "@/lib/crm/nav";
 import { signMediaPath } from "@/lib/crm/media-token";
 import { jobLedger, payeeState } from "@/lib/crm/payments";
@@ -361,7 +361,8 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
             workCompleted={Boolean(quote.completed_at)}
             pending={pendingChange}
             // Starts from the lines the customer agreed. Package jobs stay one figure.
-            lines={changeStartLines(boughtLines(options), quote.quote_amount, quote.service)}
+            lines={changeStartLines(boughtLines(options), quote.quote_amount, quote.service, approvalCreditCents(quote))}
+            creditCents={approvalCreditCents(quote)}
             jobHasLines={boughtLines(options).length > 0}
             canBreakDown={packages.length === 0}
             canApplyAgreed={session.staff.role === "owner"}
@@ -387,6 +388,11 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
         )}
 
         {/* Below the close-out card: on a finished job that was the last step. */}
+        {money && approvalCreditCents(quote) > 0 && (
+          <p className="js-hint jb-credit" role="note">
+            {fill(t.job.approvalCredit, { name: firstNameOf(quote.name, quote.name), amount: usd(approvalCreditCents(quote)) })}
+          </p>
+        )}
         {money && (
           <JobPayments
             id={quote.id}

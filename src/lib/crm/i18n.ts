@@ -109,6 +109,8 @@ const en = {
     phone: "Phone",
     ccPhone: "Second number",
     ccPhoneHint: "gets a copy of every text",
+    approvalCredit:
+      "{name} took the {amount} approval credit when they approved. The total already has it off; the line items are full prices, and a change order keeps the credit.",
     email: "Email",
     service: "Service",
     type: "Type",
@@ -525,6 +527,8 @@ const en = {
     breakdownHint:
       "Starts with what they already agreed to. Add a line for what's new, like extra materials, and the total goes up by that amount. The customer sees every line.",
     linesTitle: "New price breakdown",
+    creditLine: "Approval credit",
+    creditHint: "{name} took the {amount} approval credit when they approved. It stays off: it comes off these lines, so the new total is the lines less the credit.",
     linesGone: "The old breakdown comes off and the job goes back to one price.",
     sameTotalNewLines: "Same total as before. They're approving the new breakdown.",
     lowerIsOffice: "Lowering an approved price is done by the office.",

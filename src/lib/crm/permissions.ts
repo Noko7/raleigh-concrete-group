@@ -63,7 +63,7 @@ export const OFFICE_ONLY_COLUMNS = [
 export const CONTACT_COLUMNS = ["phone", "email", "cc_phone"] as const;
 
 /** The agreed price. Frozen for the crew once the customer has answered. */
-export const PRICE_COLUMNS = ["quote_amount", "discount_accepted"] as const;
+export const PRICE_COLUMNS = ["quote_amount", "discount_accepted", "approval_credit_cents"] as const;
 
 /** The customer's answer. Clearing it would unlock the price above. */
 export const ANSWER_COLUMNS = ["customer_response", "customer_responded_at"] as const;

@@ -98,6 +98,8 @@ export async function saveQuote(_prev: SaveState, formData: FormData): Promise<S
     patch.customer_response = null;
     patch.customer_responded_at = null;
     patch.discount_accepted = false;
+    // Only when there is one to clear: only the owner may change it (a DB trigger keeps that).
+    if (current.approval_credit_cents != null) patch.approval_credit_cents = null;
     events.push({ type: "quote_reopened" });
   }
   // The customer's answer after this save.

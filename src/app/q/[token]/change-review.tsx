@@ -24,6 +24,7 @@ export function ChangeReview({
   paidCents,
   when,
   lines = null,
+  creditCents = 0,
   depositCents = null,
   payHref = null,
 }: {
@@ -40,8 +41,10 @@ export function ChangeReview({
   paidCents: number;
   /** Their booked day, already formatted, when they have one. */
   when: string | null;
-  /** The change's breakdown, if any; it sums to the new total, so it sits above it. */
+  /** The change's breakdown, if any; less creditCents it sums to the new total, so it sits above it. */
   lines?: { title: string; description: string | null; amount: number }[] | null;
+  /** The approval credit they took on the quote, in cents: it stays off, so it sits under the lines. */
+  creditCents?: number;
   /**
    * Second deposit the change asks for, in cents, paid on approval for the added
    * work's materials. Null when none.
@@ -149,6 +152,14 @@ export function ChangeReview({
                 {l.description && <p className="cq-opt-desc">{l.description}</p>}
               </li>
             ))}
+            {creditCents > 0 && (
+              <li className="cq-opt cq-opt-on">
+                <div className="cq-opt-head">
+                  <span className="cq-opt-title">Your approval credit</span>
+                  <span className="cq-opt-price">-{money(creditCents)}</span>
+                </div>
+              </li>
+            )}
           </ul>
         </div>
       )}

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { firstNameOf, DECLINE_CREDIT, dollars, QUOTE_SECTION_FIELDS, QUOTE_SECTION_LABELS, QUOTE_TTL_DAYS, slotsFor } from "@/lib/crm/constants";
+import { approvalCreditCents, firstNameOf, DECLINE_CREDIT, dollars, QUOTE_SECTION_FIELDS, QUOTE_SECTION_LABELS, QUOTE_TTL_DAYS, slotsFor } from "@/lib/crm/constants";
 import { depositDueNowCents, toCents, usd } from "@/lib/crm/fees";
 import { jobLedger, payeeState } from "@/lib/crm/payments";
 import { getQuoteByToken, getWorkHours, isOpenAgain, isQuoteExpired, listQuoteOptionsAdmin, listQuotePackagesAdmin } from "@/lib/crm/queries";
@@ -158,6 +158,7 @@ export default async function CustomerQuotePage({
             paidCents={pendingChange.paidCents}
             when={bookedFor}
             lines={pendingChange.lines}
+            creditCents={approvalCreditCents(quote)}
             depositCents={pendingChange.depositCents}
             payHref={payee.ok ? `/pay/${token}` : null}
           />
