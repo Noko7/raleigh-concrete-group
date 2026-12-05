@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import {
   anySubmissionId,
   buildSubmissionRequest,
+  contractorSignLink,
   customerStage,
   parseEvent,
   readSigners,
@@ -68,6 +69,16 @@ test("response: both signers read with their embed links; anything incomplete is
   assert.equal(readSigners([sub("Contractor", 1)]), null);
   assert.equal(readSigners([sub("Contractor", 1), sub("Contractor", 2)]), null);
   assert.equal(readSigners([{ ...sub("Contractor", 1), embed_src: null }, sub("Customer", 2)]), null);
+});
+
+test("contractor link: only the Contractor's own https DocuSeal link, never the customer's", () => {
+  const sub = (role: string, id: number) => ({ id, submission_id: 77, role, slug: `s${id}`, embed_src: `https://docuseal.com/s/s${id}`, name: role, email: null, phone: null, completed_at: null, declined_at: null });
+  const both = readSigners([sub("Customer", 2), sub("Contractor", 1)])!.signers;
+  assert.equal(contractorSignLink(both), "https://docuseal.com/s/s1");
+  assert.equal(contractorSignLink(both.filter((s) => s.role === "Customer")), null, "no contractor: no link, not the customer's");
+  assert.equal(contractorSignLink([]), null);
+  assert.equal(contractorSignLink(both.map((s) => (s.role === "Contractor" ? { ...s, embed_src: "javascript:alert(1)" } : s))), null);
+  assert.equal(contractorSignLink(both.map((s) => (s.role === "Contractor" ? { ...s, embed_src: "http://docuseal.com/s/s1" } : s))), null);
 });
 
 test("webhooks: form and submission events are read, junk is not", () => {

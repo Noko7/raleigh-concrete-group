@@ -18,7 +18,7 @@ import { EarlierAgreements } from "./earlier-agreements";
 import { SigningPanel, type SigningView } from "./signing-panel";
 import { reconcileWithDocuseal, signingFor, signLink, type SigningSecrets } from "@/lib/crm/agreement-signing";
 import { docusealConfigured } from "@/lib/crm/docuseal";
-import { SENDABLE, type AgreementSigningStatus } from "@/lib/crm/docuseal-core";
+import { contractorSignLink, SENDABLE, type AgreementSigningStatus } from "@/lib/crm/docuseal-core";
 import { RestartAgreement, StartAgreement } from "./start-agreement";
 import { templateChoices } from "@/lib/crm/templates";
 
@@ -168,7 +168,7 @@ function signingView(
     signedAt: a.completed_at ?? a.signed_at,
     expiresAt: a.expires_at ?? null,
     declineReason: a.decline_reason ?? null,
-    contractorEmbed: mine ? (links.signers.find((s) => s.role === "Contractor")?.embed_src ?? null) : null,
+    contractorEmbed: mine ? contractorSignLink(links.signers) : null,
     customerLink: viewer.isOwner && links ? signLink(links.sign_token) : null,
     customerTexted: Boolean(links?.customer_texted_at),
     hasPdf: Boolean(a.signed_pdf_path && a.file_path),
