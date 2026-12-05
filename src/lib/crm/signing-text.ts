@@ -28,8 +28,8 @@ export type LinkTextState =
 export function customerLinkText(textedAt: string | null, row: LinkTextRow | null): LinkTextState {
   if (!row) return textedAt ? { state: "texted" } : { state: "not_texted" };
   if (row.ok) return { state: "texted" };
-  // Held: waiting for its time, or due and not yet flushed. A claimed row (sent_at set) is at the provider now and
-  // has its outcome written back to `ok`, so it's only ever held or finished.
+  // Held: waiting for its time, or due and not yet flushed. A claimed row (sent_at set) is with the provider or
+  // finished; until `ok` is written back it reads as not texted, the cautious side (the owner may send it by hand).
   if (row.send_after && !row.sent_at && !row.cancelled_at) {
     return { state: "queued", sendAfter: row.send_after, quietHours: !(row.attempts && row.attempts > 0) };
   }
