@@ -104,11 +104,12 @@ end;
 $$;
 
 -- ── B. A contractor can't set or clear the credit ──────────────────────────
--- A job assigned to an active contractor (test jobs first), so RLS lets them reach it and only the guard can refuse.
+-- A job assigned to an active contractor (test jobs first), not lost or archived, so RLS lets them see and update it
+-- (a contractor can't see a lost job) and only the guard can refuse.
 select set_config('ac.job2', coalesce((
   select q.id::text from public.quote_requests q
     join public.staff s on s.id = q.assigned_to and s.role = 'contractor' and s.active
-   where q.archived_at is null order by q.is_test desc, q.updated_at desc limit 1), ''), true);
+   where q.archived_at is null and q.status <> 'lost' order by q.is_test desc, q.updated_at desc limit 1), ''), true);
 select set_config('ac.crew', coalesce((
   select q.assigned_to::text from public.quote_requests q where q.id::text = current_setting('ac.job2')), ''), true);
 select set_config('request.jwt.claim.sub', '', true);
