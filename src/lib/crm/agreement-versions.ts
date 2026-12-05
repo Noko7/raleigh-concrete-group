@@ -11,8 +11,10 @@ import {
   draftInputFromJob,
   jobDepositCents,
   parseBody,
+  paymentsReceived,
   renderAgreementHtml,
   type AgreementBody,
+  type AgreementPayment,
   type TemplateSnapshot,
 } from "./agreement-doc";
 import { resolveTemplateFor } from "./templates";
@@ -52,10 +54,23 @@ export async function getVersion(session: Session, versionId: string): Promise<A
   return ((await res.json()) as AgreementVersion[])[0] ?? null;
 }
 
-/** The job's money as the agreement must state it: its ledger total and its deposit. */
-async function jobMoney(quote: Quote): Promise<{ total: number; deposit: number }> {
-  const total = quote.quote_amount != null ? (await jobLedger(quote)).ledger.totalCents : 0;
-  return { total, deposit: jobDepositCents(total, quote.deposit_target_cents) };
+export type JobMoney = { total: number; deposit: number; payments: AgreementPayment[] };
+
+/** The job's money as the agreement must state it: its ledger total, its deposit, and what it has received. */
+export async function jobMoney(quote: Quote): Promise<JobMoney> {
+  if (quote.quote_amount == null) return { total: 0, deposit: 0, payments: [] };
+  const { ledger, rows } = await jobLedger(quote);
+  return { total: ledger.totalCents, deposit: jobDepositCents(ledger.totalCents, quote.deposit_target_cents), payments: paymentsReceived(rows) };
+}
+
+/** Whether a saved agreement still states the job's money: the total, the deposit and every payment received. */
+export function moneyMatches(body: AgreementBody, money: JobMoney): boolean {
+  const v = body.values;
+  return (
+    v.total_cents === money.total &&
+    v.deposit_cents === money.deposit &&
+    JSON.stringify(v.payments) === JSON.stringify(money.payments)
+  );
 }
 
 /**
@@ -90,6 +105,7 @@ export async function draftFromJob(quote: Quote, template?: TemplateSnapshot): P
           }
         : null,
       totalCents: money.total,
+      payments: money.payments,
     }),
     template,
   });
@@ -158,7 +174,7 @@ export async function saveVersion(input: {
   const parsed = parseBody({ ...(input.raw as object), template });
   if (!parsed) return { ok: false, error: "This draft doesn't match its template. Reload the page and try again." };
   const money = await jobMoney(quote);
-  const body: AgreementBody = { ...parsed, values: { ...parsed.values, total_cents: money.total, deposit_cents: money.deposit } };
+  const body: AgreementBody = { ...parsed, values: { ...parsed.values, total_cents: money.total, deposit_cents: money.deposit, payments: money.payments } };
   const res = await insertVersion(agreement.id, body, input.note.trim().slice(0, 300) || null, session.staff);
   if (!res.ok) {
     console.error("[agreements] save version failed", agreement.id, res.status);

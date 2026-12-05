@@ -24,6 +24,7 @@ import { randomBytes } from "node:crypto";
 import { anySubmissionId, buildSubmissionRequest, readSigners, SENDABLE, transitionFor, type AgreementSigningStatus, type DocusealEvent, type Signer } from "./docuseal-core";
 import { archiveSubmission, createHtmlSubmission, docusealConfigured, getSubmission, storeSignedFile } from "./docuseal";
 import { parseBody, sendProblems } from "./agreement-doc";
+import { jobMoney, moneyMatches } from "./agreement-versions";
 import { methodsFromSignedValues } from "./pay-methods";
 import { canEditJobAgreement } from "./documents";
 import { SITE_ORIGIN } from "./env";
@@ -113,6 +114,11 @@ export async function sendForSigning(session: Session, quote: Quote, agreement: 
   if (!version || !body) return { ok: false, error: "Couldn't read the saved version. Reload and try again." };
   const problems = sendProblems(body);
   if (problems.length) return { ok: false, error: `Fix these first: ${problems.map((p) => p.message).join(" ")}` };
+  // What gets signed must state the job's money as it is now: a payment recorded or a price changed since this
+  // version was saved would otherwise go out wrong.
+  if (!moneyMatches(body, await jobMoney(quote))) {
+    return { ok: false, error: "The job's price or payments changed since this version was saved. Press Refresh from the job, save, then send." };
+  }
 
   const contractor = await staffRow(quote.assigned_to);
   if (!contractor) return { ok: false, error: "Couldn't read the contractor. Try again." };

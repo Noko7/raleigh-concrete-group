@@ -9,7 +9,6 @@ import {
   clauseBlock,
   diffVersions,
   editedBlocks,
-  money,
   optionalClauseIds,
   refreshFromJob,
   renderAgreementHtml,
@@ -24,6 +23,7 @@ import type { VersionSummary } from "@/lib/crm/agreement-versions";
 import { useRouter } from "next/navigation";
 
 import { PageEditor } from "./page-editor";
+import { PriceEditor } from "./price-editor";
 import { draftFromJobAction, getVersionAction, saveVersionAction, sendForSigningAction } from "./agreement-actions";
 
 // The customer agreement, edited as a form (one box per section, big enough to type in on a phone) beside a live
@@ -239,11 +239,7 @@ export function AgreementEditor({
 
       <fieldset className="ae-group" disabled={readOnly}>
         <legend>Price &amp; payment</legend>
-        <p className="ae-money">
-          Total <strong>{money(v.total_cents)}</strong> · Deposit <strong>{money(v.deposit_cents)}</strong> · Balance{" "}
-          <strong>{money(v.total_cents - v.deposit_cents)}</strong>
-        </p>
-        <p className="crm-muted crm-sm">From the job. To change the price, change the quote or send a change order, then Refresh from the job.</p>
+        <PriceEditor values={v} readOnly={readOnly} onLines={(lines) => setValue("line_items", lines)} />
         <div className="ae-choices" role="radiogroup" aria-label="Tax wording">
           {(
             [

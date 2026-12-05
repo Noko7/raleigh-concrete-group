@@ -10,10 +10,11 @@
 // BUILTIN_STANDARD is the Drive master as code: the default when no template is chosen, and the seed of the
 // "Standard Work Agreement" template. AGREEMENT_TEMPLATE_VERSION versions the document format itself.
 
-import { DEFAULT_DEPOSIT_PERCENT } from "./fees.ts";
+import { todayYmd } from "./clock.ts";
+import { DEFAULT_DEPOSIT_PERCENT, METHOD_LABELS, PAYMENT_METHODS as LEDGER_METHODS, type PaymentMethod } from "./fees.ts";
 import { DEFAULT_PAYMENT_METHODS, METHOD_NAMES, PAYMENT_METHODS, payFieldName, type PayMethod } from "./pay-methods.ts";
 
-export const AGREEMENT_TEMPLATE_VERSION = "2026-10-31.1";
+export const AGREEMENT_TEMPLATE_VERSION = "2026-12-05.1";
 
 export const OFFICE = {
   name: "Raleigh Concrete Group",
@@ -25,6 +26,12 @@ export const OFFICE = {
 export { DEFAULT_PAYMENT_METHODS, METHOD_NAMES, PAYMENT_METHODS, type PayMethod };
 
 export type TaxMode = "plus_tax" | "includes_tax";
+
+/** One priced line of the job (the quote's lines, editable on the agreement). Amounts may be negative (a discount). */
+export type AgreementLine = { title: string; description: string; amount_cents: number };
+
+/** A payment already received on the job, as the agreement prints it. Read from the job's ledger, never typed. */
+export type AgreementPayment = { date: string; method: PaymentMethod; amount_cents: number };
 
 /** Everything on the agreement that isn't clause text. Money is read from the job and never typed here. */
 export type AgreementValues = {
@@ -38,6 +45,12 @@ export type AgreementValues = {
   contractor_phone: string;
   total_cents: number;
   deposit_cents: number;
+  /** The price broken down, printed above the total. Empty = one price, no breakdown. Must add up to the total to send. */
+  line_items: AgreementLine[];
+  /** The job's own lines when last drafted or refreshed: what "Use the quote's lines" puts back. */
+  line_items_base: AgreementLine[];
+  /** Payments the job has received (net of refunds), oldest first. Always the job's, like the total. */
+  payments: AgreementPayment[];
   tax_mode: TaxMode;
   payment_methods: PayMethod[];
   /** Set on an amended agreement: the date the agreement it replaces was signed (YYYY-MM-DD). */
@@ -224,8 +237,12 @@ export type DraftInput = {
     quote_cleanup: string | null;
     estimated_duration: string | null;
   };
-  /** The lines the customer took (options, package, extras), printed under Scope. */
+  /** Text lines printed under Scope (the template preview's sample job). Lines from a quote are lineItems instead. */
   boughtLines: string[];
+  /** The priced lines the customer took (package, required lines, accepted extras). */
+  lineItems?: AgreementLine[];
+  /** Payments already received on the job. */
+  payments?: AgreementPayment[];
   contractor: {
     full_name: string | null;
     business_name: string | null;
@@ -270,6 +287,9 @@ export function draftAgreement(input: DraftInput): AgreementBody {
     contractor_phone: prettyPhone(c?.phone),
     total_cents: Math.round(input.totalCents),
     deposit_cents: Math.round(input.depositCents),
+    line_items: (input.lineItems ?? []).map((l) => ({ ...l })),
+    line_items_base: (input.lineItems ?? []).map((l) => ({ ...l })),
+    payments: (input.payments ?? []).map((p) => ({ ...p })),
     tax_mode: input.taxMode ?? template.tax_mode,
     payment_methods: methods.length ? methods : [...DEFAULT_PAYMENT_METHODS],
     replaces_signed_on: input.replacesSignedOn,
@@ -349,6 +369,14 @@ export function sendProblems(body: AgreementBody): Problem[] {
   need("contractor_phone", "Contractor phone");
   if (!(v.total_cents > 0)) out.push({ field: "total_cents", message: "The job has no price yet." });
   if (v.deposit_cents < 0 || v.deposit_cents > v.total_cents) out.push({ field: "deposit_cents", message: "The deposit is more than the total." });
+  if (v.line_items.some((l) => !l.title.trim())) out.push({ field: "line_items", message: "Every line item needs a name." });
+  const lines = linesTotalCents(v);
+  if (v.line_items.length && lines !== v.total_cents) {
+    out.push({
+      field: "line_items_total",
+      message: `The line items add up to ${money(lines)}, but the job's total is ${money(v.total_cents)}. Fix the lines (or remove them all), or change the price on the job.`,
+    });
+  }
   for (const b of body.blocks) {
     if (b.kind !== "custom" && !b.text.trim()) out.push({ field: b.id, message: `${b.title} is empty. Write the work, or "N/A".` });
   }
@@ -446,6 +474,11 @@ export function parseBody(raw: unknown): AgreementBody | null {
   const total = v.total_cents;
   const deposit = v.deposit_cents;
   const methods = v.payment_methods;
+  // Missing on versions saved before line items and payments were printed: read as none.
+  const lineItems = parseLines(v.line_items);
+  const lineBase = parseLines(v.line_items_base);
+  const payments = parsePayments(v.payments);
+  if (!lineItems || !lineBase || !payments) return null;
   if (
     !ymdOk(v.date) ||
     !textOk(v.customer_name, 200) ||
@@ -475,6 +508,9 @@ export function parseBody(raw: unknown): AgreementBody | null {
     contractor_phone: v.contractor_phone,
     total_cents: total as number,
     deposit_cents: deposit as number,
+    line_items: lineItems,
+    line_items_base: lineBase,
+    payments,
     tax_mode: v.tax_mode,
     payment_methods: PAYMENT_METHODS.filter((m) => (methods as unknown[]).includes(m)),
     replaces_signed_on: (v.replaces_signed_on as string | null) ?? null,
@@ -493,6 +529,75 @@ export function parseBody(raw: unknown): AgreementBody | null {
     blocks.push({ id: k.id, kind, title, text: k.text.replace(/\r\n?/g, "\n"), origin, base: kind === "custom" ? null : (k.base as string | null) });
   }
   return { template_version: b.template_version, template, values, blocks: sortBlocks(blocks, template) };
+}
+
+const MAX_LINES = 30;
+const MAX_PAYMENTS = 50;
+
+function parseLines(raw: unknown): AgreementLine[] | null {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw) || raw.length > MAX_LINES) return null;
+  const out: AgreementLine[] = [];
+  for (const l of raw as Record<string, unknown>[]) {
+    if (!l || typeof l !== "object" || !textOk(l.title, 120) || !textOk(l.description, 2000)) return null;
+    if (!Number.isInteger(l.amount_cents) || Math.abs(l.amount_cents as number) > MAX_CENTS) return null;
+    out.push({ title: l.title.replace(/\r\n?/g, " "), description: l.description.replace(/\r\n?/g, "\n"), amount_cents: l.amount_cents as number });
+  }
+  return out;
+}
+
+function parsePayments(raw: unknown): AgreementPayment[] | null {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw) || raw.length > MAX_PAYMENTS) return null;
+  const out: AgreementPayment[] = [];
+  for (const p of raw as Record<string, unknown>[]) {
+    if (!p || typeof p !== "object" || !ymdOk(p.date) || !(LEDGER_METHODS as readonly unknown[]).includes(p.method)) return null;
+    if (!Number.isInteger(p.amount_cents) || (p.amount_cents as number) <= 0 || (p.amount_cents as number) > MAX_CENTS) return null;
+    out.push({ date: p.date, method: p.method as PaymentMethod, amount_cents: p.amount_cents as number });
+  }
+  return out;
+}
+
+/**
+ * The payments the agreement lists as already received, from the job's ledger rows: every paid payment (and the part
+ * of a refunded one that was kept), oldest first, dated the day it arrived in North Carolina time. Pending, failed
+ * and voided rows are money that never arrived, so they are left out, exactly as the ledger leaves them out of "paid".
+ */
+export function paymentsReceived(
+  rows: { status: string; method: string; amount_cents: number; refunded_cents: number | null; paid_at: string | null; created_at: string }[],
+): AgreementPayment[] {
+  return rows
+    .filter((r) => r.status === "paid" || r.status === "refunded")
+    .map((r) => ({ at: r.paid_at ?? r.created_at, method: r.method, amount_cents: Math.round(r.amount_cents - (r.refunded_cents ?? 0)) }))
+    .filter((r) => r.amount_cents > 0)
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+    .map((r) => ({
+      date: todayYmd(new Date(r.at)),
+      method: (LEDGER_METHODS as readonly string[]).includes(r.method) ? (r.method as PaymentMethod) : "other",
+      amount_cents: r.amount_cents,
+    }));
+}
+
+/** The line items' sum, in cents. */
+export function linesTotalCents(v: Pick<AgreementValues, "line_items">): number {
+  return v.line_items.reduce((sum, l) => sum + l.amount_cents, 0);
+}
+
+/**
+ * The money on the agreement, worked out once for the document, the page editor and the form: what has been
+ * received, what is still owed before the work is scheduled, and what is left for completion. Received money counts
+ * toward the deposit first; anything received beyond the deposit comes off the completion balance.
+ */
+export function priceSummary(v: Pick<AgreementValues, "total_cents" | "deposit_cents" | "payments">) {
+  const paidCents = v.payments.reduce((sum, p) => sum + p.amount_cents, 0);
+  const depositDueCents = Math.max(0, v.deposit_cents - paidCents);
+  const balanceCents = Math.max(0, v.total_cents - Math.max(v.deposit_cents, paidCents));
+  return { paidCents, depositDueCents, balanceCents };
+}
+
+/** "Payment received December 5, 2026 (Zelle)". "Other" isn't printed: it says nothing to the customer. */
+export function paymentLabel(p: AgreementPayment): string {
+  return `Payment received ${longDate(p.date)}${p.method === "other" ? "" : ` (${METHOD_LABELS[p.method]})`}`;
 }
 
 /** Change the tax wording; clauses with tax-specific wording (Authorization) follow it unless someone rewrote them. */
@@ -573,7 +678,7 @@ export function renderAgreementHtml(body: AgreementBody): string {
   const blank = (s: string) => (s.trim() ? esc(s) : `<span class="ag-blank">&nbsp;</span>`);
   const work = body.blocks.filter((b) => b.kind === "work");
   const rest = body.blocks.filter((b) => b.kind !== "work");
-  const balance = v.total_cents - v.deposit_cents;
+  const sum = priceSummary(v);
 
   const parts: string[] = [];
   parts.push(`<h1>Customer Agreement &amp; Work Authorization</h1>`);
@@ -601,9 +706,16 @@ export function renderAgreementHtml(body: AgreementBody): string {
   parts.push(
     `<h2>Price &amp; Payment</h2>`,
     `<table class="ag-price"><tbody>` +
+      v.line_items
+        .map(
+          (l) =>
+            `<tr class="ag-line"><td>${esc(l.title)}${l.description.trim() ? `<br><span class="ag-line-desc">${esc(l.description.trim())}</span>` : ""}</td><td>${money(l.amount_cents)}</td></tr>`,
+        )
+        .join("") +
       `<tr><th>Total price</th><td>${money(v.total_cents)} ${esc(TAX_WORDS[v.tax_mode])}</td></tr>` +
-      `<tr><th>Deposit due to schedule</th><td>${money(v.deposit_cents)}</td></tr>` +
-      `<tr><th>Balance due at completion</th><td>${money(balance)}</td></tr>` +
+      v.payments.map((p) => `<tr class="ag-paid"><th>Less ${esc(paymentLabel(p).replace(/^P/, "p"))}</th><td>${money(-p.amount_cents)}</td></tr>`).join("") +
+      `<tr><th>${v.payments.length ? "Deposit still due to schedule" : "Deposit due to schedule"}</th><td>${money(sum.depositDueCents)}</td></tr>` +
+      `<tr><th>Balance due at completion</th><td>${money(sum.balanceCents)}</td></tr>` +
       `</tbody></table>`,
     // Each way the contractor accepts, with a box the customer ticks when signing: as many as they like, or none.
     `<p class="ag-pay"><strong>How you'll pay</strong> (tick any that apply): ` +
@@ -647,6 +759,7 @@ export const DOC_CSS = [
   "th,td{border:1px solid #bbb;padding:4pt 6pt;text-align:left;vertical-align:top;overflow-wrap:anywhere}",
   "th{background:#f3f3f3;font-weight:bold}",
   ".ag-parties th{width:19%}.ag-price th{width:40%}",
+  ".ag-line td:first-child{width:40%}.ag-line-desc{font-size:9.5pt;color:#444}",
   ".ag-booked{text-align:center;font-size:9.5pt}",
   ".ag-amended{text-align:center}",
   ".ag-note{font-size:9.5pt}",
@@ -674,6 +787,8 @@ const VALUE_LABELS: [keyof AgreementValues, string, (v: AgreementValues) => stri
   ["contractor_phone", "Contractor phone", (v) => v.contractor_phone],
   ["total_cents", "Total price", (v) => money(v.total_cents)],
   ["deposit_cents", "Deposit", (v) => money(v.deposit_cents)],
+  ["line_items", "Line items", (v) => v.line_items.map((l) => `${l.title}${l.description.trim() ? ` (${l.description.trim()})` : ""}: ${money(l.amount_cents)}`).join("; ")],
+  ["payments", "Payments received", (v) => v.payments.map((p) => `${longDate(p.date)}: ${money(p.amount_cents)}`).join("; ")],
   ["tax_mode", "Tax wording", (v) => TAX_WORDS[v.tax_mode]],
   ["payment_methods", "How you pay", (v) => v.payment_methods.map((m) => METHOD_NAMES[m]).join(", ")],
   ["replaces_signed_on", "Replaces agreement signed on", (v) => (v.replaces_signed_on ? longDate(v.replaces_signed_on) : "")],
@@ -742,13 +857,21 @@ export function editedBlocks(body: AgreementBody): string[] {
 // ── From a job ──────────────────────────────────────────────────────────────
 
 export type JobForDraft = DraftInput["quote"] & { service: string | null; deposit_target_cents?: number | null };
-export type LineForDraft = { title: string; description: string | null; required?: boolean; customer_response: string | null };
+export type LineForDraft = {
+  title: string;
+  description: string | null;
+  /** Dollars, as stored (numeric(10,2) may arrive as a string). */
+  amount: number | string | null;
+  required?: boolean;
+  customer_response: string | null;
+};
 
 /**
  * What a new draft is built from: the job as approved, the lines the customer took (the package they picked first,
- * then required and accepted options), the contractor, and the job's money. The deposit is the job's deposit
- * target (what must be paid in total before work starts) when one is set, else the standard deposit (half).
- * Which clauses are on, and the tax wording, come from the template chosen (repair jobs default to Repair).
+ * then required and accepted options) as priced line items, the payments already received, the contractor, and the
+ * job's money. The deposit is the job's deposit target (what must be paid in total before work starts) when one is
+ * set, else the standard deposit (half). Which clauses are on, and the tax wording, come from the template chosen
+ * (repair jobs default to Repair).
  */
 export function draftInputFromJob(input: {
   today: string;
@@ -757,18 +880,29 @@ export function draftInputFromJob(input: {
   packages: LineForDraft[];
   contractor: DraftInput["contractor"];
   totalCents: number;
+  payments?: AgreementPayment[];
   replacesSignedOn?: string | null;
 }): DraftInput {
   const pkg = input.packages.find((p) => p.customer_response === "accepted");
   const opts = input.options.filter((o) => o.required || o.customer_response === "accepted");
-  const line = (l: LineForDraft) => [l.title, l.description].map((x) => (x ?? "").trim()).filter(Boolean).join(": ");
-  const lines = [...(pkg ? [line(pkg)] : []), ...opts.map(line)].filter(Boolean);
+  const line = (l: LineForDraft): AgreementLine => {
+    const dollars = Number(l.amount);
+    return {
+      title: (l.title ?? "").trim().slice(0, 120),
+      description: (l.description ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 2000),
+      amount_cents: Number.isFinite(dollars) ? Math.round(dollars * 100) : 0,
+    };
+  };
+  const lineItems = [...(pkg ? [line(pkg)] : []), ...opts.map(line)].filter((l) => l.title || l.amount_cents);
   const total = Math.max(0, Math.round(input.totalCents));
   const deposit = jobDepositCents(total, input.quote.deposit_target_cents);
   return {
     today: input.today,
     quote: input.quote,
-    boughtLines: lines,
+    // The lines are priced in the Price & Payment table now, not repeated under Scope.
+    boughtLines: [],
+    lineItems,
+    payments: input.payments ?? [],
     contractor: input.contractor,
     totalCents: total,
     depositCents: deposit,
@@ -784,11 +918,17 @@ export function jobDepositCents(totalCents: number, targetCents: number | null |
   return Math.min(want, total);
 }
 
+/** Two lists of line items are the same, line for line. */
+export function sameLines(a: AgreementLine[], b: AgreementLine[]): boolean {
+  return a.length === b.length && a.every((x, i) => x.title === b[i].title && x.description === b[i].description && x.amount_cents === b[i].amount_cents);
+}
+
 /**
- * Bring a draft up to date with the job (a change order, a contractor's new license #) without losing anyone's
- * edits: the money is replaced with the job's; names and numbers are filled in only where blank; a work section
- * nobody edited takes the job's new text, and an edited one keeps its text but now shows as differing from the
- * quote. The date and the editor's choices (tax wording, payment methods) stay.
+ * Bring a draft up to date with the job (a change order, a payment received, a contractor's new license #) without
+ * losing anyone's edits: the money and the payments received are replaced with the job's; names and numbers are
+ * filled in only where blank; line items and work sections nobody edited take the job's new ones, and edited ones
+ * keep their text but now show as differing from the quote. The date and the editor's choices (tax wording,
+ * payment methods) stay.
  */
 export function refreshFromJob(body: AgreementBody, fresh: AgreementBody): AgreementBody {
   const keep = body.values;
@@ -799,6 +939,10 @@ export function refreshFromJob(body: AgreementBody, fresh: AgreementBody): Agree
     // The money is the job's, always.
     total_cents: fresh.values.total_cents,
     deposit_cents: fresh.values.deposit_cents,
+    payments: fresh.values.payments,
+    // Lines nobody edited follow the job; edited ones stay, now compared with the job's.
+    line_items: sameLines(keep.line_items, keep.line_items_base) ? fresh.values.line_items : keep.line_items,
+    line_items_base: fresh.values.line_items_base,
     // Names and numbers someone typed stay; blanks are filled from the job.
     customer_name: fill("customer_name"),
     customer_phone: fill("customer_phone"),
@@ -815,5 +959,5 @@ export function refreshFromJob(body: AgreementBody, fresh: AgreementBody): Agree
     const untouched = b.base !== null && b.text.trim() === b.base.trim();
     return untouched ? { ...b, text: f.text, base: f.base } : { ...b, base: f.base };
   });
-  return { ...body, values, blocks };
+  return { ...body, template_version: fresh.template_version, values, blocks };
 }
