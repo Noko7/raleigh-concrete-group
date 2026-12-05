@@ -69,7 +69,11 @@ export function moneyMatches(body: AgreementBody, money: JobMoney): boolean {
   return (
     v.total_cents === money.total &&
     v.deposit_cents === money.deposit &&
-    JSON.stringify(v.payments) === JSON.stringify(money.payments)
+    v.payments.length === money.payments.length &&
+    v.payments.every((p, i) => {
+      const q = money.payments[i];
+      return p.date === q.date && p.method === q.method && p.amount_cents === q.amount_cents;
+    })
   );
 }
 

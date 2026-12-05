@@ -11,6 +11,7 @@
 // "Standard Work Agreement" template. AGREEMENT_TEMPLATE_VERSION versions the document format itself.
 
 import { todayYmd } from "./clock.ts";
+import { DECLINE_CREDIT } from "./constants.ts";
 import { DEFAULT_DEPOSIT_PERCENT, METHOD_LABELS, PAYMENT_METHODS as LEDGER_METHODS, type PaymentMethod } from "./fees.ts";
 import { DEFAULT_PAYMENT_METHODS, METHOD_NAMES, PAYMENT_METHODS, payFieldName, type PayMethod } from "./pay-methods.ts";
 
@@ -856,7 +857,7 @@ export function editedBlocks(body: AgreementBody): string[] {
 
 // ── From a job ──────────────────────────────────────────────────────────────
 
-export type JobForDraft = DraftInput["quote"] & { service: string | null; deposit_target_cents?: number | null };
+export type JobForDraft = DraftInput["quote"] & { service: string | null; deposit_target_cents?: number | null; discount_accepted?: boolean | null };
 export type LineForDraft = {
   title: string;
   description: string | null;
@@ -895,6 +896,12 @@ export function draftInputFromJob(input: {
   };
   const lineItems = [...(pkg ? [line(pkg)] : []), ...opts.map(line)].filter((l) => l.title || l.amount_cents);
   const total = Math.max(0, Math.round(input.totalCents));
+  // The customer took the credit for approving: it came off the job's total (never below zero), not off a line, so it
+  // is its own line here and the breakdown still adds up to the total.
+  const over = linesTotalCents({ line_items: lineItems }) - total;
+  if (input.quote.discount_accepted && lineItems.length && over > 0 && over <= DECLINE_CREDIT * 100) {
+    lineItems.push({ title: over === DECLINE_CREDIT * 100 ? `$${DECLINE_CREDIT} credit` : "Credit", description: "", amount_cents: -over });
+  }
   const deposit = jobDepositCents(total, input.quote.deposit_target_cents);
   return {
     today: input.today,

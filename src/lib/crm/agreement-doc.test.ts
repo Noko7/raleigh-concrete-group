@@ -539,3 +539,23 @@ test("refresh: payments always the job's; untouched lines follow the job, edited
   const legacy = { ...before, values: { ...before.values, line_items: [], line_items_base: [], payments: [] } };
   assert.deepEqual(refreshFromJob(legacy, fresh).values.line_items, fresh.values.line_items);
 });
+
+test("from a job: the approval credit the customer took is its own line, so the lines still add up", () => {
+  const base = input();
+  const job = (discount: boolean, totalCents: number) =>
+    draftInputFromJob({
+      today: "2026-12-05",
+      quote: { ...base.quote, service: "Patio", discount_accepted: discount },
+      options: [{ title: "Patio", description: null, amount: 5000, required: true, customer_response: null }],
+      packages: [],
+      contractor: base.contractor,
+      totalCents,
+    });
+  const took = job(true, 485000);
+  assert.deepEqual(took.lineItems!.at(-1), { title: "$150 credit", description: "", amount_cents: -15000 });
+  assert.deepEqual(sendProblems(draftAgreement(took)), []);
+  assert.ok(renderAgreementHtml(draftAgreement(took)).includes("<td>$150 credit</td><td>-$150.00</td>"));
+  assert.equal(job(false, 485000).lineItems!.length, 1, "no credit taken: nothing added, and the mismatch is shown");
+  assert.equal(job(true, 500000).lineItems!.length, 1, "lines already match: nothing added");
+  assert.equal(job(true, 400000).lineItems!.length, 1, "a gap bigger than the credit isn't explained by it");
+});
