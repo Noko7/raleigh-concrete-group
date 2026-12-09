@@ -1,12 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { BUSINESS_TZ } from "@/lib/crm/clock";
 import { dollars, packageLetter, QUOTE_SECTION_FIELDS, type QuoteSectionField } from "@/lib/crm/constants";
 import { dict, tr, fill, intlLocale, type Locale } from "@/lib/crm/i18n";
 import { saveQuote } from "@/app/crm/quotes/[id]/save-actions";
+import { autosaveQuoteDraft, reportOfflineSends } from "@/app/crm/quotes/[id]/draft-actions";
 import {
   jobTitleGuess,
   keepFlatPrice,
@@ -48,7 +49,15 @@ import {
   SectionsEditor,
   type Sections,
 } from "@/components/quote-form-parts";
+import {
+  isBlankDraft,
+  newerDraft,
+  QUOTE_FORM_DRAFT_VERSION,
+  sameDraftContent,
+  type QuoteFormDraft,
+} from "@/lib/crm/quote-form-draft";
 import { EDIT_QUOTE_EVENT } from "./quote-edit-shortcut";
+import { addLocalAttempt, readLocalDraft, writeLocalDraft } from "./quote-draft-store";
 
 // Same server action as the CRM, so validation, customer text and log are identical.
 // Collapsed by default: an open price form would push the day-confirming buttons off screen.
@@ -66,6 +75,7 @@ export function JobQuote({
   customerFirstName,
   service,
   simple = false,
+  serverDraft = null,
 }: {
   id: string;
   locale: Locale;
@@ -84,10 +94,24 @@ export function JobQuote({
   simple?: boolean;
   // The job's service, to name the line the one price becomes.
   service: string | null;
+  // This writer's copy of the quote they were typing, kept by the server (unsent quotes only).
+  serverDraft?: QuoteFormDraft | null;
 }) {
   const t = dict(locale);
   const router = useRouter();
-  const [state, formAction, pending] = useActionState<SaveState, FormData>(saveQuote, { ok: false });
+  // A request that never gets an answer (no signal, the connection cut off) rejects. Left alone, that replaces the
+  // page with an error screen and everything typed is gone; caught, it says "not sent", keeps the form, and notes
+  // the press so the office can see it once the phone is back online.
+  const [state, formAction, pending] = useActionState<SaveState, FormData>(async (prev, fd) => {
+    try {
+      return await saveQuote(prev, fd);
+    } catch {
+      const intent = String(fd.get("intent") ?? "");
+      if (intent !== "send" && intent !== "resend") return { ok: false, offline: true, error: t.contractorJob.quoteSaveOffline };
+      addLocalAttempt(id, Date.now());
+      return { ok: false, offline: true, error: fill(t.contractorJob.quoteOffline, { name: customerFirstName }) };
+    }
+  }, { ok: false });
 
   const [open, setOpen] = useState(false);
   // "Editar esta cotización" near the top of the page (QuoteEditShortcut) opens this form and brings it into view.
@@ -207,6 +231,210 @@ export function JobQuote({
       setEnglish(null);
     }
   }, [state, router]);
+
+  // ── Never lose a quote being typed ──────────────────────────────────────────────────────────────────────────
+  // What's in the form is kept on this phone on every change (works with no signal, survives the tab reloading)
+  // and, before the first send, with the office a couple of seconds after typing stops. Opening the job again
+  // puts back whichever copy was typed last. A save or send that lands clears both. See lib/crm/quote-form-draft.ts.
+  const typed = useMemo<QuoteFormDraft>(
+    () => ({
+      v: QUOTE_FORM_DRAFT_VERSION,
+      editedAt: 0,
+      price,
+      what,
+      sections,
+      rows: rows.map((r) => ({ id: r.id, title: r.title, description: r.description, amount: r.amount, required: r.required })),
+      pkgRows: pkgRows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        description: r.description,
+        amount: r.amount,
+        recommended: r.recommended,
+      })),
+    }),
+    [price, what, sections, rows, pkgRows],
+  );
+  // The quote as saved on the job, in the same shape: a draft that matches it is nothing to keep.
+  const savedForm = useMemo<QuoteFormDraft>(
+    () => ({
+      v: QUOTE_FORM_DRAFT_VERSION,
+      editedAt: 0,
+      price: amount != null ? String(amount) : "",
+      what: summary ?? "",
+      sections: Object.fromEntries(QUOTE_SECTION_FIELDS.map((f) => [f, initialSections?.[f] ?? ""])) as Sections,
+      rows: storedRows.map((r) => ({ id: r.id, title: r.title, description: r.description, amount: r.amount, required: r.required })),
+      pkgRows: storedPkgRows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        description: r.description,
+        amount: r.amount,
+        recommended: r.recommended,
+      })),
+    }),
+    [amount, summary, initialSections, storedRows, storedPkgRows],
+  );
+  const unsent = !isBlankDraft(typed) && !sameDraftContent(typed, savedForm);
+
+  // Corrections to a quote the customer holds stay on the phone: a server copy could be mistaken for what they hold.
+  const [officeOff, setOfficeOff] = useState(alreadySent);
+  useEffect(() => {
+    if (alreadySent) setOfficeOff(true);
+  }, [alreadySent]);
+  const [hydrated, setHydrated] = useState(false);
+  const [restoredAt, setRestoredAt] = useState<number | null>(null);
+  const [phoneSavedAt, setPhoneSavedAt] = useState<number | null>(null);
+  // What the office holds (null: nothing), as a ref for the sync and as state for the "Saved" line.
+  const officeCopy = useRef<QuoteFormDraft | null>(null);
+  const [officeSaved, setOfficeSaved] = useState<QuoteFormDraft | null>(null);
+  const wanted = useRef<QuoteFormDraft | null>(null);
+  const syncing = useRef(false);
+  const syncAgain = useRef(false);
+
+  const applyDraft = (d: QuoteFormDraft) => {
+    setPrice(d.price);
+    setWhat(d.what);
+    setSections({ ...emptySections(), ...d.sections });
+    setRows(d.rows.map((r, i) => ({ ...r, key: `draft-${d.editedAt}-r${i}` })));
+    setPkgRows(d.pkgRows.map((r, i) => ({ ...r, key: `draft-${d.editedAt}-p${i}` })));
+  };
+
+  // Once, on opening the page: put back the newest copy. After the row resync effects above, so it wins.
+  useEffect(() => {
+    const local = readLocalDraft(id);
+    // Typed before the quote last went out (here, on another phone, or by the office): about a quote that's gone.
+    const mine = local.draft && local.base === (sentAt ?? null) ? local.draft : null;
+    const office = alreadySent ? null : serverDraft;
+    officeCopy.current = office;
+    setOfficeSaved(office);
+    const best = newerDraft(mine, office);
+    if (best && !isBlankDraft(best) && !sameDraftContent(best, savedForm)) {
+      applyDraft(best);
+      setRestoredAt(best.editedAt);
+    } else if (local.draft) {
+      writeLocalDraft(id, { draft: null });
+    }
+    setHydrated(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The phone's copy, on every change while the form is open. Not while closed: after a send the form folds
+  // away still holding what was typed (Spanish, before translation), which is not a draft of anything.
+  useEffect(() => {
+    if (!hydrated || !open) return;
+    const kept = readLocalDraft(id).draft;
+    if (!unsent) {
+      if (kept) writeLocalDraft(id, { draft: null });
+      setPhoneSavedAt(null);
+      return;
+    }
+    if (kept && sameDraftContent(kept, typed)) return;
+    const at = Date.now();
+    writeLocalDraft(id, { draft: { ...typed, editedAt: at }, base: sentAt ?? null });
+    setPhoneSavedAt(at);
+  }, [hydrated, open, typed, unsent, id, sentAt]);
+
+  // The office's copy: brought in line with what's typed (or deleted, when there's nothing to keep). One request
+  // at a time, so an older copy can never land after a newer one.
+  const syncOffice = useCallback(async () => {
+    if (officeOff) return;
+    if (syncing.current) {
+      syncAgain.current = true;
+      return;
+    }
+    const want = wanted.current;
+    const have = officeCopy.current;
+    if (want ? have && sameDraftContent(have, want) : !have) return;
+    syncing.current = true;
+    const payload = want ? { ...want, editedAt: Date.now() } : null;
+    const res = await autosaveQuoteDraft(id, payload).catch(() => null);
+    syncing.current = false;
+    if (res?.sent) {
+      // It went out (from here or elsewhere): nothing more to keep on the server.
+      setOfficeOff(true);
+      officeCopy.current = null;
+      setOfficeSaved(null);
+      return;
+    }
+    if (res?.ok) {
+      officeCopy.current = payload;
+      setOfficeSaved(payload);
+    }
+    if (syncAgain.current) {
+      syncAgain.current = false;
+      void syncOffice();
+    }
+  }, [id, officeOff]);
+
+  useEffect(() => {
+    if (!hydrated || officeOff) return;
+    wanted.current = unsent ? typed : null;
+    const timer = window.setTimeout(() => void syncOffice(), 2000);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, officeOff, typed, unsent, syncOffice]);
+
+  // Send presses that never reached us, reported once we can.
+  const flushAttempts = useCallback(async () => {
+    const { attempts } = readLocalDraft(id);
+    if (attempts.length === 0) return;
+    const res = await reportOfflineSends(id, attempts).catch(() => null);
+    if (res?.ok) writeLocalDraft(id, { attempts: readLocalDraft(id).attempts.filter((a) => !attempts.includes(a)) });
+  }, [id]);
+
+  // Back in signal, or back to this tab: catch up on anything that couldn't go.
+  useEffect(() => {
+    if (!hydrated) return;
+    const retry = () => {
+      if (document.visibilityState !== "visible") return;
+      void syncOffice();
+      void flushAttempts();
+    };
+    retry();
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [hydrated, syncOffice, flushAttempts]);
+
+  // A save or send that landed: the job holds it now. A refusal or no signal keeps everything.
+  useEffect(() => {
+    if (state.offline) return;
+    if (state.error === undefined && (state.sent || state.ok)) {
+      writeLocalDraft(id, { draft: null });
+      officeCopy.current = null;
+      wanted.current = null;
+      setOfficeSaved(null);
+      setRestoredAt(null);
+      setPhoneSavedAt(null);
+    }
+    // The server answered, so anything that couldn't reach it earlier can now.
+    if (state.ok || state.error) void flushAttempts();
+  }, [state, id, flushAttempts]);
+
+  // Back to the quote as saved on the job, dropping what was put back.
+  const discardDraft = () => {
+    applyDraft(savedForm);
+    writeLocalDraft(id, { draft: null });
+    setRestoredAt(null);
+  };
+
+  const clock = (ms: number) =>
+    new Date(ms).toLocaleString(intlLocale(locale), {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: BUSINESS_TZ,
+    });
+  const savedLine =
+    open && unsent
+      ? officeSaved && sameDraftContent(officeSaved, typed)
+        ? `${t.contractorJob.draftSaved} ${clock(officeSaved.editedAt)}`
+        : phoneSavedAt
+          ? `${t.contractorJob.draftSavedPhone} ${clock(phoneSavedAt)}`
+          : null
+      : null;
 
   // Every field the customer reads, in page order; only the filled ones are translated.
   const sectionLabel: Record<QuoteSectionField, string> = {
@@ -352,6 +580,7 @@ export function JobQuote({
         </p>
         {when && <p className="js-hint">{fill(t.contractorJob.quoteWaitingSent, { when })}</p>}
         <p className="js-hint">{t.contractorJob.quoteWaitingHint}</p>
+        {unsent && <p className="jq-todo">{t.contractorJob.quoteUnsentFix}</p>}
         <button type="button" className="js-confirm jq-fix-open" onClick={() => setOpen(true)}>
           {t.contractorJob.quoteFixOpen}
         </button>
@@ -367,14 +596,17 @@ export function JobQuote({
         <p className="js-lead">
           {alreadySent
             ? `${t.contractorJob.quoteSentAlready}${amount != null ? ` ${dollars(amount)}` : ""}`
-            : hasDraft
-              ? t.contractorJob.quoteDraftLead
-              : t.contractorJob.quoteLead}
+            : unsent
+              ? fill(t.contractorJob.quoteUnsentLead, { name: customerFirstName })
+              : hasDraft
+                ? t.contractorJob.quoteDraftLead
+                : t.contractorJob.quoteLead}
         </p>
+        {alreadySent && unsent && <p className="jq-todo">{t.contractorJob.quoteUnsentFix}</p>}
         <button type="button" className="js-confirm" onClick={() => setOpen(true)}>
           {alreadySent
             ? t.contractorJob.quoteResend
-            : hasDraft
+            : hasDraft || unsent
               ? t.contractorJob.quoteResume
               : t.contractorJob.quoteOpen}
         </button>
@@ -389,6 +621,19 @@ export function JobQuote({
       <p className="js-lead">
         {awaitingReply ? fill(t.contractorJob.quoteFixLead, { name: customerFirstName }) : t.contractorJob.quoteLead}
       </p>
+
+      {restoredAt != null && unsent && (
+        <div className="jq-restored">
+          <p className="js-hint">
+            {alreadySent
+              ? t.contractorJob.quoteUnsentFix
+              : fill(t.contractorJob.quoteRestored, { when: clock(restoredAt), name: customerFirstName })}
+          </p>
+          <button type="button" className="jq-cancel" onClick={discardDraft} disabled={pending}>
+            {t.contractorJob.quoteRestoredDiscard}
+          </button>
+        </div>
+      )}
 
       <form ref={formRef} action={formAction} onSubmit={() => setLastIntent("send")} className="jq-form">
         <input type="hidden" name="id" value={id} />
@@ -517,6 +762,7 @@ export function JobQuote({
           </button>
         )}
         {saved}
+        {savedLine && <p className="js-hint jq-autosaved">{savedLine}</p>}
         {english ? (
           <button type="button" className="jq-cancel" onClick={() => setEnglish(null)} disabled={pending}>
             {t.english.back}
@@ -531,7 +777,10 @@ export function JobQuote({
       {translateError && <p className="js-err">{tr(locale, translateError)}</p>}
 
       {/* A refused duplicate isn't an error, so it reads as a note. */}
-      {state.error && !pending && <p className={state.alreadySent ? "js-hint" : "js-err"}>{tr(locale, state.error)}</p>}
+      {/* No signal: already in the reader's language, and not a refusal, so it says to press Send again. */}
+      {state.error && !pending && (
+        <p className={state.alreadySent ? "js-hint" : "js-err"}>{state.offline ? state.error : tr(locale, state.error)}</p>
+      )}
       {result}
     </section>
   );

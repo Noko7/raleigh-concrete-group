@@ -13,6 +13,8 @@ export type SaveState = {
   alreadySent?: boolean;
   // Replaced an unanswered quote, so the confirmation says a correction went out.
   revised?: boolean;
+  // Set by the form, not the server: the request never got an answer (no signal), so whether it arrived is unknown.
+  offline?: boolean;
 };
 
 export type ScheduleState = { ok: boolean; error?: string; message?: string };

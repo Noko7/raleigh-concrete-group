@@ -23,9 +23,12 @@ import {
   listEvents,
   listMessages,
   listQuoteOptions,
+  listQuoteFormDrafts,
   listQuotePackages,
   listStaff,
 } from "@/lib/crm/queries";
+import { draftSummary } from "@/lib/crm/quote-form-draft";
+import { lastUnsentPress, latestQuoteText } from "@/lib/crm/quote-status";
 import { CopyField } from "../../copy-field";
 import { PhotoGrid } from "../../photo-grid";
 import { PhotoUpload } from "../../photo-upload";
@@ -85,7 +88,7 @@ export default async function QuoteDetail({ params }: { params: Promise<{ id: st
   const locale = isLocale(session.staff.locale) ? session.staff.locale : "en";
   const t = dict(locale);
   // Independent queries, run in parallel.
-  const [allStaff, events, messages, agreements, options, packages, crewViews] = await Promise.all([
+  const [allStaff, events, messages, agreements, options, packages, crewViews, drafts] = await Promise.all([
     listStaff(session),
     listEvents(session, id),
     listMessages(session, id),
@@ -94,6 +97,8 @@ export default async function QuoteDetail({ params }: { params: Promise<{ id: st
     listQuotePackages(session, id),
     // Owner only - an empty list for anybody else.
     listCrewViews(session, id),
+    // Quotes typed and not sent yet; owner only, and only until one goes out.
+    quote.quote_sent_at ? Promise.resolve([]) : listQuoteFormDrafts(session, id),
   ]);
   // Only for a contractor on a job with no crew link (the redirect catches the
   // rest), so it stays out of the batch.
@@ -193,6 +198,38 @@ export default async function QuoteDetail({ params }: { params: Promise<{ id: st
   const payPlanNote = payPlan.length ? ` Plans to pay by ${methodList(payPlan)}.` : "";
   const stageIndex = Math.max(0, STAGES.findIndex((st) => st.key === quote.status));
   const dueCents = money?.ledger.dueCents ?? 0;
+  // Did the quote reach them? From the record, not anyone's memory: the quote text's own log row, any Send
+  // press that didn't go, and the quote someone is typing and hasn't sent.
+  const quoteText = latestQuoteText(messages, quote.phone);
+  const writer = (staffId: string | null) => (staffId ? (nameMap.get(staffId) ?? "Someone") : "Someone");
+  const unsentPress = lastUnsentPress(events, quote.quote_sent_at);
+  const unsentPressLine = unsentPress
+    ? unsentPress.kind === "unreached"
+      ? `${writer(unsentPress.actor)} pressed Send ${fmt(unsentPress.at)} with no connection: it never reached us, so nothing went.`
+      : unsentPress.kind === "error"
+        ? `${writer(unsentPress.actor)} pressed Send ${fmt(unsentPress.at)} and the server hit an error. Check Texts sent below.`
+        : `${writer(unsentPress.actor)} pressed Send ${fmt(unsentPress.at)} and it was refused: ${unsentPress.reason ?? "no reason recorded"}`
+    : "";
+  const draft = drafts[0] ?? null;
+  const draftLine = draft
+    ? (() => {
+        const d = draftSummary(draft.draft);
+        return `${writer(draft.staff_id)} started this quote (last typed ${fmt(draft.updated_at)}): ${
+          d.price != null ? usd(Math.round(d.price * 100)) : "no price yet"
+        }, ${d.sectionsDone} of ${d.sectionsTotal} sections written. ${firstName} hasn't been sent anything.`;
+      })()
+    : "";
+  const textLine =
+    quoteText.state === "texted"
+      ? `Text accepted for delivery to ${quote.phone} ${fmt(quoteText.at)}.`
+      : quoteText.state === "queued"
+        ? `Text NOT sent yet: queued until ${fmt(quoteText.until)}.`
+        : quoteText.state === "failed"
+          ? `Text FAILED ${fmt(quoteText.at)}${quoteText.detail ? ` (${quoteText.detail.split("\n")[0].slice(0, 160)})` : ""}. Retry it under Texts sent, or call them.`
+          : quoteText.state === "cancelled"
+            ? "The quote text was cancelled before it went."
+            : "No quote text on record.";
+
   const next: { tone: "go" | "wait" | "done" | "lost"; title: string; body: string; href?: string; cta?: string } =
     quote.status === "lost"
       ? isQuoteExpired(quote)
@@ -243,21 +280,39 @@ export default async function QuoteDetail({ params }: { params: Promise<{ id: st
                 : quote.quote_sent_at
                   ? {
                       tone: "wait",
-                      title: `Waiting on ${firstName}`,
-                      body: `Sent ${fmt(quote.quote_sent_at)}. ${
-                        quote.view_count > 0 ? `Opened ${quote.view_count} time${quote.view_count === 1 ? "" : "s"}.` : "Not opened yet."
-                      }`,
+                      // A text that failed or never went is the next thing to fix, not something to wait on.
+                      title:
+                        quote.view_count === 0 && (quoteText.state === "failed" || quoteText.state === "cancelled")
+                          ? `${firstName} may not have the quote`
+                          : `Waiting on ${firstName}`,
+                      // Opened is the proof they have it; the text line says how it got (or didn't get) to them.
+                      body: [
+                        `Sent ${fmt(quote.quote_sent_at)}.`,
+                        textLine,
+                        quote.view_count > 0
+                          ? `They opened it ${quote.view_count} time${quote.view_count === 1 ? "" : "s"}${quote.viewed_at ? `, last ${fmt(quote.viewed_at)}` : ""}, so they have it.`
+                          : "Not opened yet.",
+                        unsentPressLine,
+                      ]
+                        .filter(Boolean)
+                        .join(" "),
                       href: showOfflineAccept ? "#accept" : undefined,
                       cta: showOfflineAccept ? "They said yes by phone" : undefined,
                     }
                   : {
                       tone: "go",
-                      title: "Send the quote",
-                      body: visitDate
-                        ? `Visit ${prettyDate(visitDate)}${quote.visit_time ? ` at ${quote.visit_time}` : ""}. Price it after.`
-                        : photoUrls.length
-                          ? `${firstName} sent ${photoUrls.length} photo${photoUrls.length === 1 ? "" : "s"}. Price it from those.`
-                          : `No photos yet. Call ${firstName} or book a visit.`,
+                      title: draft || unsentPress ? "Quote started, NOT sent" : "Send the quote",
+                      body: [
+                        draftLine,
+                        unsentPressLine,
+                        visitDate
+                          ? `Visit ${prettyDate(visitDate)}${quote.visit_time ? ` at ${quote.visit_time}` : ""}. Price it after.`
+                          : photoUrls.length
+                            ? `${firstName} sent ${photoUrls.length} photo${photoUrls.length === 1 ? "" : "s"}. Price it from those.`
+                            : `No photos yet. Call ${firstName} or book a visit.`,
+                      ]
+                        .filter(Boolean)
+                        .join(" "),
                       href: "#quote",
                       cta: "Write the quote",
                     };

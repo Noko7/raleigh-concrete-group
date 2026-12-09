@@ -35,6 +35,7 @@ import {
   findJobConflict,
   findVisitConflict,
   clearQuoteResponses,
+  deleteQuoteFormDrafts,
   getQuote,
   getStaffById,
   lastMessageOf,
@@ -56,7 +57,43 @@ import type { Quote } from "@/lib/crm/types";
 import type { QuoteOptionDraft, QuotePackageDraft } from "@/lib/crm/constants";
 import type { SaveState } from "./types";
 
-export async function saveQuote(_prev: SaveState, formData: FormData): Promise<SaveState> {
+/**
+ * Save or send a quote (both editors post here). A Send that doesn't go out (a blank section, the duplicate guard,
+ * a server error) used to leave no trace on the job, so "I sent it" couldn't be checked: each one is now logged as
+ * quote_send_refused with the reason the sender was shown. The send itself, and its text's delivery, are logged
+ * inside as before (quote_sent / quote_revised, quote_delivery).
+ */
+export async function saveQuote(prev: SaveState, formData: FormData): Promise<SaveState> {
+  const intent = String(formData.get("intent") ?? "");
+  const sending = intent === "send" || intent === "resend";
+  let result: SaveState;
+  let crashed = false;
+  try {
+    result = await saveQuoteUnlogged(prev, formData);
+  } catch (err) {
+    console.error("[saveQuote] failed before saving", err);
+    crashed = true;
+    result = { ok: false, error: SAVE_FAILED };
+  }
+  if (sending && !result.ok && result.error) {
+    const session = await getSession();
+    const id = String(formData.get("id") ?? "");
+    if (session && id) {
+      await addEvent(session, id, "quote_send_refused", {
+        reason: result.error.slice(0, 500),
+        // The duplicate guard: the customer already has this quote, so nothing is missing.
+        duplicate: Boolean(result.alreadySent),
+        // A server error: part of the send may have happened, so read the delivery lines before resending.
+        error: crashed || result.error === SAVE_FAILED,
+      }).catch(() => {});
+    }
+  }
+  return result;
+}
+
+const SAVE_FAILED = "Something went wrong saving this quote. Please try again.";
+
+async function saveQuoteUnlogged(_prev: SaveState, formData: FormData): Promise<SaveState> {
   const session = await getSession();
   if (!session) return { ok: false, error: "Your session expired. Please sign in again." };
 
@@ -384,6 +421,10 @@ export async function saveQuote(_prev: SaveState, formData: FormData): Promise<S
 
     for (const e of events) await addEvent(session, id, e.type, e.meta);
 
+    // What was being typed is on the job now. A send supersedes every draft of this quote (the office's
+    // included); a save only the saver's own.
+    await deleteQuoteFormDrafts(id, sending ? null : session.staff.id);
+
     // Texts to a newly assigned contractor.
     if (patch.assigned_to) {
       const contractor = await getStaffById(session, patch.assigned_to);
@@ -475,7 +516,7 @@ export async function saveQuote(_prev: SaveState, formData: FormData): Promise<S
     };
   } catch (err) {
     console.error("[saveQuote] failed", err);
-    return { ok: false, error: "Something went wrong saving this quote. Please try again." };
+    return { ok: false, error: SAVE_FAILED };
   }
 }
 

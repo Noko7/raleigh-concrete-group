@@ -15,7 +15,7 @@ import { jobLedger, payeeState } from "@/lib/crm/payments";
 import { agreementHeadline, docsLine, shownStatus } from "@/lib/crm/documents";
 import { listReceiptsForJob } from "@/lib/crm/receipts";
 import { JobDocsLine } from "@/app/crm/quotes/[id]/job-docs-line";
-import { getQuoteByToken, listAgreementsForQuote, listEvents, listMessages, listQuoteOptionsAdmin, listQuotePackagesAdmin } from "@/lib/crm/queries";
+import { getOwnQuoteFormDraft, getQuoteByToken, listAgreementsForQuote, listEvents, listMessages, listQuoteOptionsAdmin, listQuotePackagesAdmin } from "@/lib/crm/queries";
 import { businessName } from "@/lib/site-data";
 import { AcceptOffline } from "@/app/crm/quotes/[id]/accept-offline";
 import { ChangeOrder } from "@/app/crm/quotes/[id]/change-order";
@@ -106,7 +106,9 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
   // delay on a phone. Line items use the service role because this page already
   // gates on token + assignment; events use the session (quote_events' policy
   // scopes contractors). Money only once the customer has agreed a number.
-  const [options, packages, money, payee, events, receipts, agreements] = await Promise.all([
+  // The quote this person was typing and hasn't sent, kept by the server (unsent quotes only; the page already
+  // gates on token + assignment).
+  const [options, packages, money, payee, events, receipts, agreements, quoteDraft] = await Promise.all([
     listQuoteOptionsAdmin(quote.id),
     listQuotePackagesAdmin(quote.id),
     accepted ? jobLedger(quote) : Promise.resolve(null),
@@ -114,6 +116,7 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
     listEvents(session, quote.id),
     listReceiptsForJob(session, quote.id),
     listAgreementsForQuote(session, quote.id),
+    showQuote && !quote.quote_sent_at ? getOwnQuoteFormDraft(quote.id, session.staff.id) : Promise.resolve(null),
   ]);
   const cardReady = payee?.ok ?? false;
   const chosen = quote.customer_response === "accepted" ? options.filter((o) => o.customer_response !== "declined") : [];
@@ -604,6 +607,7 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
             sentAt={quote.quote_sent_at}
             customerFirstName={firstNameOf(quote.name, quote.name)}
             service={quote.service}
+            serverDraft={quote.quote_sent_at ? null : (quoteDraft?.draft ?? null)}
           />
         )}
 

@@ -734,6 +734,18 @@ const en = {
     // Held by quiet hours: neither a failure nor a delivery, so it has its own wording.
     quoteQueued: "Saved. Their text is scheduled for {when} - we don't text customers between 7pm and 8am.",
     quoteFailed: "Saved, but the text didn't send. Call the office.",
+    // Send pressed and the phone never reached us (no signal, or the request was cut off). The duplicate guard
+    // makes pressing it again safe, so that's what it says.
+    quoteOffline:
+      "Not sent: this phone couldn't reach us (no signal?). Everything you typed is saved on this phone. Press Send again when you have signal. If it did go through, {name} won't get it twice.",
+    quoteSaveOffline: "This phone couldn't reach us (no signal?). What you typed is saved on this phone, and reaches the office once you have signal.",
+    // The form as typed is kept as you type, on the phone and with the office, and comes back when you return.
+    quoteUnsentLead: "Your quote for {name} is saved but has NOT been sent yet. Finish it and press Send.",
+    quoteUnsentFix: "You have changes saved on this phone that haven't been sent.",
+    quoteRestored: "Picked up where you left off ({when}). Nothing has been sent to {name} yet.",
+    quoteRestoredDiscard: "Start over from the saved quote",
+    draftSavedPhone: "Saved on this phone",
+    draftSaved: "Saved",
     finishTitle: "Mark the job done",
     finishLead: "Once the work is finished on site, mark it done and we'll thank the customer.",
     finishChecklist: "Check these off before you close it out:",

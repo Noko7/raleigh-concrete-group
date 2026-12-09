@@ -2370,6 +2370,12 @@ textarea.qm-input { min-height: 0; resize: vertical; }
 .jq-preview .cq-price, .jq-preview .cq-summary { margin-bottom: 0.9rem; }
 
 .jq-todo { font-size: 0.9rem; font-weight: 700; color: var(--amber-dark); margin: 0; }
+/* What was typed came back after a reload or a lost signal: say so, with a way back to the saved quote. */
+.jq-restored { border: 1px solid #f3d3b8; background: #fdf6f0; border-radius: 0.7rem; padding: 0.6rem 0.8rem; margin-bottom: 0.8rem; }
+.jq-restored .js-hint { margin: 0; }
+.jq-restored .jq-cancel { padding-bottom: 0; }
+/* "Saved 4:12 PM" under the buttons: quiet, but there, so nobody wonders whether to start over. */
+.jq-autosaved { font-size: 0.85rem; text-align: center; margin: 0; }
 .jq-send { width: 100%; min-height: 54px; font-size: 1.05rem; }
 
 /* Scheduling the on-site visit. Same white card and grey border as the quote

@@ -438,6 +438,18 @@ create table public.quote_drafts (
   constraint quote_drafts_pkey PRIMARY KEY (submission_id)
 );
 
+create table public.quote_form_drafts (
+  quote_id uuid not null,
+  staff_id uuid not null,
+  payload jsonb not null,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null,
+  constraint quote_form_drafts_pkey PRIMARY KEY (quote_id, staff_id),
+  constraint quote_form_drafts_quote_id_fkey FOREIGN KEY (quote_id) REFERENCES quote_requests(id) ON DELETE CASCADE,
+  constraint quote_form_drafts_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES staff(id) ON DELETE CASCADE,
+  constraint quote_form_drafts_payload_chk CHECK (((jsonb_typeof(payload) = 'object'::text) AND (octet_length((payload)::text) <= 131072)))
+);
+
 create table public.quote_events (
   id uuid default gen_random_uuid() not null,
   quote_id uuid not null,
@@ -779,6 +791,7 @@ alter table public.mcp_tokens enable row level security;
 alter table public.payment_receipt_counter enable row level security;
 alter table public.payment_receipts enable row level security;
 alter table public.quote_drafts enable row level security;
+alter table public.quote_form_drafts enable row level security;
 alter table public.quote_events enable row level security;
 alter table public.quote_messages enable row level security;
 alter table public.quote_options enable row level security;
@@ -842,6 +855,9 @@ create policy "staff read receipts" on public.payment_receipts as permissive for
   using ((is_owner() OR (paid_to_staff_id = auth.uid()) OR (EXISTS ( SELECT 1
    FROM quote_requests q
   WHERE ((q.id = payment_receipts.quote_id) AND (q.assigned_to = auth.uid()))))));
+
+create policy "owner reads quote drafts" on public.quote_form_drafts as permissive for select to authenticated
+  using (is_owner());
 
 create policy "staff insert events" on public.quote_events as permissive for insert to authenticated
   with check ((is_owner() OR (EXISTS ( SELECT 1
@@ -1657,6 +1673,9 @@ grant select, insert, update, delete, truncate, references, trigger, maintain on
 
 -- quote_drafts: nothing for anon or authenticated.
 grant select, insert, update, truncate, references, trigger, maintain on public.quote_drafts to service_role;
+
+grant select on public.quote_form_drafts to authenticated;
+grant select, insert, update, delete, truncate, references, trigger, maintain on public.quote_form_drafts to service_role;
 
 grant truncate, references, trigger, maintain on public.quote_events to anon;                        -- (default)
 grant select, insert, truncate, references, trigger, maintain on public.quote_events to authenticated;

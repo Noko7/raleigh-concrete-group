@@ -16,3 +16,4 @@ export * from "./queries/storage";
 export * from "./queries/invites";
 export * from "./queries/agreements";
 export * from "./queries/login-attempts";
+export * from "./queries/quote-form-drafts";

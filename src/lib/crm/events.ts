@@ -172,6 +172,19 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
       if (m.delivered) return `Quote link texted to ${String(m.to ?? "the customer")}`;
       if (m.held_until) return `Quote link queued for ${String(m.to ?? "the customer")} (quiet hours, goes out ${heldWhen(m.held_until)})`;
       return `Quote text FAILED to ${String(m.to ?? "the customer")}${m.error ? ` - ${String(m.error)}` : ""}`;
+    // Send pressed, and it didn't go: what the sender was told. A server error may have got partway, so it says
+    // where to look rather than "not sent".
+    case "quote_send_refused": {
+      const why = m.reason ? String(m.reason) : "no reason given";
+      if (m.duplicate) return `Send pressed again; nothing sent, the customer already has this quote`;
+      if (m.error) return `Send pressed but the server hit an error: check Texts sent for whether it went (${why})`;
+      return `Send pressed, NOT sent: ${why}`;
+    }
+    // Send pressed with no signal: the phone reported it later. Nothing reached us, so nothing was sent then.
+    case "quote_send_unreached": {
+      const at = Array.isArray(m.at) ? m.at.map((v) => heldWhen(v)) : [];
+      return `Send pressed with no connection, never reached us, NOT sent${at.length ? `: ${at.join(", ")}` : ""}`;
+    }
     case "customer_viewed":
       return "Customer opened their quote";
     // Count and all-in figure tell a repriced quote from a reshuffled one.
