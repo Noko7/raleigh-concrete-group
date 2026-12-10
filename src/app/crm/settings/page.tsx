@@ -50,7 +50,7 @@ export default async function SettingsPage() {
         locale={locale}
       />
       {/* Owners get it too: an owner who does estimates is routed like anyone else. */}
-      <WorkHoursForm hours={readWorkHours(staff)} visitsOnJobDays={staff.visits_on_job_days === true} locale={locale} />
+      <WorkHoursForm hours={readWorkHours(staff)} visitsOnJobDays={staff.visits_on_job_days} locale={locale} />
       {isOwner ? (
         <Suspense fallback={<p className="crm-muted crm-sm">Loading the owner settings…</p>}>
           <OwnerSettings session={session} />

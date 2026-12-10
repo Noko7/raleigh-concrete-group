@@ -36,7 +36,8 @@ export function WorkHoursForm({
   locale,
 }: {
   hours: WorkHours;
-  visitsOnJobDays: boolean;
+  // Undefined until the visits_on_job_days migration is applied; the box stays hidden till then.
+  visitsOnJobDays: boolean | undefined;
   locale: Locale;
 }) {
   const [state, formAction, pending] = useActionState(saveWorkHours, initial);
@@ -113,10 +114,12 @@ export function WorkHoursForm({
       <p className="crm-muted crm-sm">{t.settings.hoursNote}</p>
 
       {/* Uncontrolled on purpose: posted with the hours, so it saves with the same button. */}
-      <label className="crm-check">
-        <input type="checkbox" name="visits_on_job_days" defaultChecked={visitsOnJobDays} />
-        <span>{t.settings.hoursOverlap}</span>
-      </label>
+      {visitsOnJobDays !== undefined && (
+        <label className="crm-check">
+          <input type="checkbox" name="visits_on_job_days" defaultChecked={visitsOnJobDays} />
+          <span>{t.settings.hoursOverlap}</span>
+        </label>
+      )}
 
       {/* Warned before submit too: these mistakes leave someone unbookable. */}
       {backwards && <p className="crm-auth-error">{t.settings.hoursBackwards}</p>}
