@@ -28,6 +28,9 @@ export type Staff = {
   work_start_hour: number | null;
   work_end_hour: number | null;
   work_days: number[] | null;
+  // Their crew runs booked jobs while they go out on quote visits, so a work day doesn't block visits (and a
+  // visit doesn't block a work day) on their calendar. Off by default.
+  visits_on_job_days?: boolean;
   // Flags cached from Stripe (kept current by the account.updated webhook) so payment buttons don't wait
   // on a round-trip.
   stripe_account_id: string | null;

@@ -46,6 +46,8 @@
 -- qr_approval_credit_chk, qr_approval_credit_flag_chk, guard_quote_approval_credit() and the
 -- qr_guard_approval_credit trigger; apply_change_response_core checks lines less the credit). Re-check against
 -- production once applied.
+-- Updated by hand for migration 20261210233000_staff_visits_on_job_days (staff.visits_on_job_days). Re-check against
+-- production once applied.
 -- Updated by hand for migration 20261109184854_staff_simple_quote_form (staff.simple_quote_form), checked against
 -- production after it was applied.
 -- Updated by hand for migration 20261109132023_claude_connector (mcp_clients, mcp_auth_codes, mcp_grants,
@@ -696,6 +698,7 @@ create table public.staff (
   license_number text,
   payment_methods text[] default '{zelle,venmo,check,cash}'::text[] not null,
   simple_quote_form boolean default false not null,
+  visits_on_job_days boolean default false not null,
   constraint staff_pkey PRIMARY KEY (id),
   constraint staff_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE,
   constraint staff_locale_chk CHECK ((locale = ANY (ARRAY['en'::text, 'es'::text]))),

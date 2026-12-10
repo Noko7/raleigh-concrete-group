@@ -26,7 +26,7 @@ export async function getStaffById(session: Session, id: string): Promise<Staff 
 }
 
 // Service role so a contractor can edit their own row; restricted to their id
-// and to name/phone/locale/hours. Never role or active.
+// and to name/phone/locale/hours (incl. visits on job days). Never role or active.
 export async function updateOwnProfile(
   session: Session,
   patch: {
@@ -36,6 +36,7 @@ export async function updateOwnProfile(
     work_start_hour?: number;
     work_end_hour?: number;
     work_days?: number[];
+    visits_on_job_days?: boolean;
   },
 ): Promise<boolean> {
   const body: Record<string, unknown> = {};
@@ -45,6 +46,7 @@ export async function updateOwnProfile(
   if (patch.work_start_hour !== undefined) body.work_start_hour = patch.work_start_hour;
   if (patch.work_end_hour !== undefined) body.work_end_hour = patch.work_end_hour;
   if (patch.work_days !== undefined) body.work_days = patch.work_days;
+  if (patch.visits_on_job_days !== undefined) body.visits_on_job_days = patch.visits_on_job_days;
   if (Object.keys(body).length === 0) return true;
   const res = await pgAdmin(`staff?id=eq.${encodeURIComponent(session.staff.id)}`, {
     method: "PATCH",

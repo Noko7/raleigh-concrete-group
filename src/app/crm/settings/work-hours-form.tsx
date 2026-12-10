@@ -30,7 +30,15 @@ const HOURS = Array.from({ length: WORK_HOUR_MAX - WORK_HOUR_MIN + 1 }, (_, i) =
  * A preference, not a rule: only decides which slots CUSTOMERS are offered on the public form. Contractors
  * booking from their job page can pick any time.
  */
-export function WorkHoursForm({ hours, locale }: { hours: WorkHours; locale: Locale }) {
+export function WorkHoursForm({
+  hours,
+  visitsOnJobDays,
+  locale,
+}: {
+  hours: WorkHours;
+  visitsOnJobDays: boolean;
+  locale: Locale;
+}) {
   const [state, formAction, pending] = useActionState(saveWorkHours, initial);
   const t = dict(locale);
   const [start, setStart] = useState(hours.startHour);
@@ -103,6 +111,12 @@ export function WorkHoursForm({ hours, locale }: { hours: WorkHours; locale: Loc
       )}
 
       <p className="crm-muted crm-sm">{t.settings.hoursNote}</p>
+
+      {/* Uncontrolled on purpose: posted with the hours, so it saves with the same button. */}
+      <label className="crm-check">
+        <input type="checkbox" name="visits_on_job_days" defaultChecked={visitsOnJobDays} />
+        <span>{t.settings.hoursOverlap}</span>
+      </label>
 
       {/* Warned before submit too: these mistakes leave someone unbookable. */}
       {backwards && <p className="crm-auth-error">{t.settings.hoursBackwards}</p>}

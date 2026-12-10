@@ -105,7 +105,23 @@ function tooClose(a: string | null | undefined, b: string | null | undefined): b
   return Math.abs(x - y) < VISIT_GAP_MINUTES;
 }
 
-// A work day is a full day on site, so anything else on that date blocks it.
+// Does this person's crew run their jobs while they go out on quote visits?
+// Then a work day and a visit on the same date don't collide for them
+// (staff.visits_on_job_days, set in CRM -> Settings). Off for the unassigned
+// pile and on any failed read, so the stricter rule is the fallback.
+export async function visitsOnJobDays(staffId: string | null | undefined): Promise<boolean> {
+  if (!staffId || !UUID_RE.test(staffId)) return false;
+  const res = await pgAdmin(`staff?id=eq.${staffId}&select=visits_on_job_days&limit=1`);
+  if (!res.ok) {
+    console.error("[visitsOnJobDays] failed", { staffId, status: res.status });
+    return false;
+  }
+  const rows = (await res.json()) as { visits_on_job_days?: boolean | null }[];
+  return rows[0]?.visits_on_job_days === true;
+}
+
+// A work day is a full day on site, so anything else on that date blocks it,
+// unless their crew covers the job while they do visits.
 // No assignee means nobody to double-book (the per-day cap covers the business).
 export async function findJobConflict(
   staffId: string | null | undefined,
@@ -113,10 +129,13 @@ export async function findJobConflict(
   excludeId?: string,
 ): Promise<Commitment | null> {
   if (!staffId) return null;
-  return (await contractorCommitments(staffId, date, excludeId))[0] ?? null;
+  const busy = await contractorCommitments(staffId, date, excludeId);
+  const overlapOk = busy.length > 0 && (await visitsOnJobDays(staffId));
+  return busy.find((c) => !(overlapOk && c.kind === "visit")) ?? null;
 }
 
-// A visit clashes with another starting within VISIT_GAP_MINUTES, or any work day.
+// A visit clashes with another starting within VISIT_GAP_MINUTES, or any work
+// day (unless their crew covers the job while they do visits).
 export async function findVisitConflict(
   staffId: string | null | undefined,
   date: string,
@@ -124,7 +143,8 @@ export async function findVisitConflict(
   excludeId?: string,
 ): Promise<Commitment | null> {
   const busy = await contractorCommitments(staffId ?? null, date, excludeId);
-  return busy.find((c) => c.kind === "job" || tooClose(c.time, time)) ?? null;
+  const overlapOk = busy.some((c) => c.kind === "job") && (await visitsOnJobDays(staffId));
+  return busy.find((c) => (c.kind === "job" ? !overlapOk : tooClose(c.time, time))) ?? null;
 }
 
 // Staff-facing only: names the other customer. Never show to the public.
@@ -154,7 +174,8 @@ export async function getWorkHours(staffId: string | null | undefined): Promise<
  *
  *   slots     start times offered that day, from their hours
  *   taken     those within an hour of something booked
- *   wholeDay  on a pour; nothing bookable
+ *   wholeDay  on a pour; nothing bookable (unless their crew covers jobs
+ *             while they do visits, when only other visits take slots)
  *   works     false if they don't work that weekday
  */
 export async function visitAvailability(
@@ -166,9 +187,13 @@ export async function visitAvailability(
   if (!ISO_DATE.test(date)) return { slots, taken: [], wholeDay: false, works: true };
   if (!worksOn(hours, date)) return { slots, taken: slots, wholeDay: false, works: false };
 
-  const busy = await contractorCommitments(staffId ?? null, date);
-  if (busy.some((c) => c.kind === "job")) return { slots, taken: slots, wholeDay: true, works: true };
+  const all = await contractorCommitments(staffId ?? null, date);
+  const onJob = all.some((c) => c.kind === "job");
+  const overlapOk = onJob && (await visitsOnJobDays(staffId));
+  if (onJob && !overlapOk) return { slots, taken: slots, wholeDay: true, works: true };
 
+  // A work day has a start time but doesn't hold a visit slot for them.
+  const busy = all.filter((c) => c.kind === "visit");
   const taken = slots.filter((s) => busy.some((c) => tooClose(c.time, s)));
   return { slots, taken, wholeDay: false, works: true };
 }

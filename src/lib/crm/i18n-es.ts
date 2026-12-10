@@ -200,6 +200,7 @@ export const es: Dict = {
     hoursNoDays: "Elige al menos un día, si no nadie podrá reservarte.",
     hoursBackwards: "La última visita no puede ser antes que la primera.",
     hoursNote: "Esto solo cambia lo que se le ofrece al cliente. Tú puedes reservar una visita a cualquier hora desde la página del trabajo.",
+    hoursOverlap: "Mi equipo hace el trabajo mientras yo hago visitas de cotización",
     alertHintOwner: "Los dueños reciben un mensaje por cada prospecto nuevo y cada cambio en un trabajo.",
     alertHintCrew: "Te llega un mensaje cuando te asignan un trabajo.",
     alertBlank: "Déjalo vacío para no recibir mensajes.",

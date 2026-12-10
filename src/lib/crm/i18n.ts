@@ -220,6 +220,7 @@ const en = {
     hoursBackwards: "The last visit can't be earlier than the first.",
     hoursNote:
       "This only changes what a customer is offered. You can still book a visit at any time from the job page.",
+    hoursOverlap: "My crew works the job while I do quote visits",
     alertHintOwner: "Owners get a text for every new lead and every job update.",
     alertHintCrew: "You'll get a text when a job is assigned to you.",
     alertBlank: "Leave blank to turn texts off.",

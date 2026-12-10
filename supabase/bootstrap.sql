@@ -65,6 +65,7 @@ create table public.staff (
   business_address text,
   license_number text,
   payment_methods text[] default '{zelle,venmo,check,cash}'::text[] not null,
+  visits_on_job_days boolean default false not null,
   constraint staff_pkey PRIMARY KEY (id),
   constraint staff_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE,
   constraint staff_locale_chk CHECK ((locale = ANY (ARRAY['en'::text, 'es'::text]))),
