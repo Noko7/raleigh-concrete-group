@@ -70,7 +70,11 @@ export async function saveWorkHours(_prev: SaveState, formData: FormData): Promi
     work_start_hour: hours.startHour,
     work_end_hour: hours.endHour,
     work_days: hours.days,
-    visits_on_job_days: formData.get("visits_on_job_days") === "on",
+    // Only sent once the column exists (select=* returns it) or they ticked it, so saving hours keeps working
+    // if this ships before migration 20261210233000_staff_visits_on_job_days is applied.
+    ...(session.staff.visits_on_job_days !== undefined || formData.get("visits_on_job_days") === "on"
+      ? { visits_on_job_days: formData.get("visits_on_job_days") === "on" }
+      : {}),
   });
   if (!ok) return { ok: false, error: "Could not save your hours. Please try again." };
 
