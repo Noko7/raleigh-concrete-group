@@ -46,8 +46,8 @@
 -- qr_approval_credit_chk, qr_approval_credit_flag_chk, guard_quote_approval_credit() and the
 -- qr_guard_approval_credit trigger; apply_change_response_core checks lines less the credit). Re-check against
 -- production once applied.
--- Updated by hand for migration 20261211002151_staff_visits_on_job_days (staff.visits_on_job_days). Re-check against
--- production once applied.
+-- Updated by hand for migration 20261211002151_staff_visits_on_job_days (staff.visits_on_job_days), checked against
+-- production after it was applied.
 -- Updated by hand for migration 20261109184854_staff_simple_quote_form (staff.simple_quote_form), checked against
 -- production after it was applied.
 -- Updated by hand for migration 20261109132023_claude_connector (mcp_clients, mcp_auth_codes, mcp_grants,
