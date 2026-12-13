@@ -17,6 +17,7 @@ import {
   payeeName,
   receiptNumberLabel,
   type JobReceiptRow,
+  withJobPracticeFlags,
   type PaymentReceipt,
 } from "./receipt-format";
 import {
@@ -98,7 +99,10 @@ export async function listReceiptsForJob(session: Session, quoteId: string): Pro
   return (await res.json()) as PaymentReceipt[];
 }
 
-/** Every receipt issued in [from, to), oldest first, as the signed-in user may see them. Paged past 1000. */
+/**
+ * Every receipt issued in [from, to), oldest first, as the signed-in user may see them. Paged past 1000.
+ * `is_test` on these rows is the job's CURRENT practice flag (see withJobPracticeFlags), not the frozen copy.
+ */
 export async function listReceiptsIssued(
   session: Session,
   fromIso: string,
@@ -120,7 +124,30 @@ export async function listReceiptsIssued(
     rows.push(...page);
     if (page.length < PAGE) break;
   }
-  return { rows, ok: true };
+  const flags = await jobPracticeFlags(rows.map((r) => r.quote_id));
+  if (!flags) return { rows, ok: false };
+  return { rows: withJobPracticeFlags(rows, flags), ok: true };
+}
+
+/**
+ * Each job's current practice flag (is_test), for the receipts book. Read with the service key because a
+ * contractor's own RLS hides their lost and archived jobs, and their receipts still need the right flag; only
+ * the flag of a job the caller already holds a receipt for is read. Null if any read fails: a book that
+ * silently counted practice money as real is worse than one that says it couldn't load.
+ */
+async function jobPracticeFlags(ids: string[]): Promise<Map<string, boolean> | null> {
+  const unique = [...new Set(ids.filter((id) => UUID_RE.test(id)))];
+  const out = new Map<string, boolean>();
+  for (let i = 0; i < unique.length; i += 150) {
+    const res = await pgAdmin(`quote_requests?id=in.(${unique.slice(i, i + 150).join(",")})&select=id,is_test`);
+    if (!res.ok) {
+      console.error("[receipts] job practice flags failed", res.status);
+      return null;
+    }
+    // `=== true`: is_test is null on older rows, and that means real.
+    for (const j of (await res.json()) as { id: string; is_test: boolean | null }[]) out.set(j.id, j.is_test === true);
+  }
+  return out;
 }
 
 /** Every receipt the signed-in user may see, just what the Documents index groups by job. Paged past 1000. */

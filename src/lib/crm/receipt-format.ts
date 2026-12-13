@@ -210,6 +210,25 @@ function csvCell(v: string | number | null | undefined): string {
 }
 
 /**
+ * Whether each receipt is practice, by its JOB's current flag rather than the copy frozen on the receipt.
+ *
+ * The receipt freezes `is_test` when it is issued, so a job marked practice afterwards (or a real job that
+ * was marked practice by mistake and then put right) would otherwise be counted the wrong way in the year's
+ * totals and the accountant's CSV. The Money page and the Documents index already go by the job's current
+ * flag; this makes the receipts book agree with them. A job that couldn't be found keeps the receipt's own
+ * flag. Returns copies: the receipt itself is never changed.
+ */
+export function withJobPracticeFlags<R extends { quote_id: string; is_test: boolean }>(
+  rows: R[],
+  jobIsTest: ReadonlyMap<string, boolean>,
+): R[] {
+  return rows.map((r) => {
+    const job = jobIsTest.get(r.quote_id);
+    return job === undefined || job === r.is_test ? r : { ...r, is_test: job };
+  });
+}
+
+/**
  * Every receipt as one CSV row, voided ones included and marked: a book with gaps in its numbering is what an
  * accountant asks about. Amounts are plain numbers (1234.50) so a spreadsheet can add them up.
  */
