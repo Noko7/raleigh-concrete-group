@@ -17,6 +17,7 @@ import {
   receiptsCsv,
   receiptTime,
   receiptYear,
+  withJobPracticeFlags,
   type PaymentReceipt,
   type ReceiptSnapshotInput,
 } from "./receipt-format.ts";
@@ -254,4 +255,35 @@ test("PDF: text the font can't draw doesn't break it", async () => {
     null,
   );
   assert.ok(bytes.length > 1000);
+});
+
+// ── Practice: the job decides ───────────────────────────────────────────────
+
+test("practice: a job marked practice after its receipt was issued counts as practice", () => {
+  // Receipts #7 and #8 in production: issued as real, job marked practice later. They were in the CSV.
+  const rows = withJobPracticeFlags([receipt({ quote_id: "q1", is_test: false })], new Map([["q1", true]]));
+  assert.equal(rows[0].is_test, true);
+  assert.equal(receiptsCsv(rows, () => undefined).split("\r\n")[1].endsWith(",Yes"), true);
+});
+
+test("practice: a real job that was wrongly marked practice, then put right, counts as real", () => {
+  const rows = withJobPracticeFlags([receipt({ quote_id: "q1", is_test: true })], new Map([["q1", false]]));
+  assert.equal(rows[0].is_test, false);
+});
+
+test("practice: a job that couldn't be read keeps the receipt's own flag", () => {
+  const rows = withJobPracticeFlags(
+    [receipt({ quote_id: "q1", is_test: true }), receipt({ id: "r2", quote_id: "q2", is_test: false })],
+    new Map(),
+  );
+  assert.deepEqual(rows.map((r) => r.is_test), [true, false]);
+});
+
+test("practice: the receipt passed in is never changed", () => {
+  const original = receipt({ quote_id: "q1", is_test: false });
+  const same = receipt({ id: "r2", quote_id: "q2", is_test: false });
+  const rows = withJobPracticeFlags([original, same], new Map([["q1", true], ["q2", false]]));
+  assert.equal(original.is_test, false);
+  assert.notEqual(rows[0], original);
+  assert.equal(rows[1], same);
 });
