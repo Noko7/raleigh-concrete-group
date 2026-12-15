@@ -355,8 +355,9 @@ async function act(agreement: AgreementForEvent & { quote: NonNullable<Agreement
     // The contractor who signed it hears that the customer has too, so they can go ahead. The status has already
     // moved, so a failure here is logged rather than thrown (a retry would find it "already moved" and text nobody).
     const contractor = await staffRow(links?.contractor_staff_id ?? q.assigned_to).catch(() => null);
+    let crewTexted = false;
     if (contractor?.phone) {
-      await sendSms(
+      crewTexted = await sendSms(
         contractor.phone,
         text([
           "AGREEMENT SIGNED",
@@ -370,11 +371,16 @@ async function act(agreement: AgreementForEvent & { quote: NonNullable<Agreement
           "Both links need your CRM sign-in.",
         ]),
         { quoteId: q.id, kind: "agreement_signed_crew", role: "crew" },
-      ).catch((err) => console.error("[signing] customer-signed crew text failed", agreement.id, (err as Error).message));
+      ).catch((err) => {
+        console.error("[signing] customer-signed crew text failed", agreement.id, (err as Error).message);
+        return false;
+      });
+    } else {
+      console.warn("[signing] customer signed but no contractor phone to text", agreement.id, contractor ? "no phone on file" : "contractor not found");
     }
-    // The owner too, minus the contractor's number: an owner who is also the job's contractor gets the crew text
-    // above, not both.
-    await alertOwner(text([`AGREEMENT SIGNED`, "", `${q.name} signed the agreement.`, "", hubLink(q.id)]), contractor?.phone, { quoteId: q.id, kind: "agreement_signed" }).catch((err) =>
+    // The owner too. An owner who is also the job's contractor got the crew text above, so their number is left out,
+    // but only if that text went out: otherwise they'd hear nothing.
+    await alertOwner(text([`AGREEMENT SIGNED`, "", `${q.name} signed the agreement.`, "", hubLink(q.id)]), crewTexted ? contractor?.phone : null, { quoteId: q.id, kind: "agreement_signed" }).catch((err) =>
       console.error("[signing] customer-signed owner alert failed", agreement.id, (err as Error).message),
     );
     return "signed";
@@ -451,7 +457,8 @@ let lastSweep = 0;
 /**
  * The safety net under DocuSeal's webhooks: every agreement still out for signature (or signed without its PDF
  * stored) is checked against DocuSeal, so a signature whose webhook never arrived still moves the agreement on,
- * texts the customer their link and texts the owner, without anyone opening that agreement. Run by both daily
+ * texts the customer their link, the contractor once the customer has signed, and the owner, without anyone
+ * opening that agreement. Run by both daily
  * crons and, at most every couple of minutes, whenever staff open the CRM. Never throws. Returns how many moved.
  */
 export async function reconcileOutstanding(opts?: { force?: boolean }): Promise<number> {
