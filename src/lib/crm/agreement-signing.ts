@@ -10,7 +10,8 @@
 //   webhook  the contractor signs -> `contractor_signed`, the customer is texted their link (/sign/<token>,
 //            quiet hours apply) and the owner is texted once. The customer signs -> `signed`: the signed PDF and
 //            audit log are copied into the private agreements bucket at once (DocuSeal's links expire), and the
-//            owner is texted once.
+//            contractor and the owner are each texted once, so the crew know they can go ahead. (The contractor
+//            isn't texted about their own signature.)
 //            Declined or expired -> the owner is texted once and the agreement can be edited and sent again.
 //   cancel   archives the DocuSeal submission and puts the agreement back to a draft.
 //
@@ -30,7 +31,8 @@ import { methodsFromSignedValues } from "./pay-methods";
 import { canEditJobAgreement } from "./documents";
 import { SITE_ORIGIN } from "./env";
 import { alertOwner, sendSms, sendSmsResult } from "./notify/send";
-import { BUSINESS, firstName, text } from "./notify/format";
+import { BUSINESS, block, firstName, text } from "./notify/format";
+import { jobLink } from "./notify/templates";
 import { addAdminEvent } from "./queries";
 import { pgAdmin } from "./rest";
 import type { Agreement, AgreementVersion, Quote, Session, Staff } from "./types";
@@ -230,7 +232,7 @@ export async function cancelSigning(session: Session, quote: Quote, agreement: A
   return { ok: true };
 }
 
-type AgreementForEvent = Agreement & { quote: Pick<Quote, "id" | "name" | "phone" | "assigned_to"> | null };
+type AgreementForEvent = Agreement & { quote: Pick<Quote, "id" | "name" | "phone" | "assigned_to" | "service" | "address" | "job_token"> | null };
 
 /** Act on one verified DocuSeal webhook. Returns what happened, for the log; throws (so DocuSeal retries) on failure. */
 export async function handleDocusealEvent(e: DocusealEvent, payload: unknown): Promise<string> {
@@ -240,7 +242,7 @@ export async function handleDocusealEvent(e: DocusealEvent, payload: unknown): P
   const [prior] = (await seen.json()) as { id: string; processed_at: string | null }[];
   if (prior?.processed_at) return "duplicate";
 
-  const ar = await pgAdmin(`agreements?docuseal_submission_id=eq.${e.submissionId}&select=*,quote:quote_requests(id,name,phone,assigned_to)&limit=1`);
+  const ar = await pgAdmin(`agreements?docuseal_submission_id=eq.${e.submissionId}&select=*,quote:quote_requests(id,name,phone,assigned_to,service,address,job_token)&limit=1`);
   if (!ar.ok) throw new Error(`[signing] couldn't read the agreement (${ar.status})`);
   const agreement = ((await ar.json()) as AgreementForEvent[])[0] ?? null;
 
@@ -350,7 +352,31 @@ async function act(agreement: AgreementForEvent & { quote: NonNullable<Agreement
     if (!moved) return "already moved";
     if (!pdf) console.error("[signing] signed but the PDF wasn't stored; it is fetched again on the next page view", agreement.id);
     await addAdminEvent(q.id, "agreement_signed", { agreement_id: agreement.id, stored: Boolean(pdf) });
-    await alertOwner(text([`AGREEMENT SIGNED`, "", `${q.name} signed the agreement.`, "", hubLink(q.id)]), null, { quoteId: q.id, kind: "agreement_signed" });
+    // The contractor who signed it hears that the customer has too, so they can go ahead. The status has already
+    // moved, so a failure here is logged rather than thrown (a retry would find it "already moved" and text nobody).
+    const contractor = await staffRow(links?.contractor_staff_id ?? q.assigned_to).catch(() => null);
+    if (contractor?.phone) {
+      await sendSms(
+        contractor.phone,
+        text([
+          "AGREEMENT SIGNED",
+          "",
+          `${q.name} signed the agreement. You've both signed, so you're clear to go ahead.`,
+          "",
+          ...block("Customer:", q.name, q.phone),
+          ...block("Job:", q.service, q.address),
+          ...block("Signed copy:", hubLink(q.id)),
+          ...block("Job page:", q.job_token ? jobLink(q.job_token) : null),
+          "Both links need your CRM sign-in.",
+        ]),
+        { quoteId: q.id, kind: "agreement_signed_crew", role: "crew" },
+      ).catch((err) => console.error("[signing] customer-signed crew text failed", agreement.id, (err as Error).message));
+    }
+    // The owner too, minus the contractor's number: an owner who is also the job's contractor gets the crew text
+    // above, not both.
+    await alertOwner(text([`AGREEMENT SIGNED`, "", `${q.name} signed the agreement.`, "", hubLink(q.id)]), contractor?.phone, { quoteId: q.id, kind: "agreement_signed" }).catch((err) =>
+      console.error("[signing] customer-signed owner alert failed", agreement.id, (err as Error).message),
+    );
     return "signed";
   }
 

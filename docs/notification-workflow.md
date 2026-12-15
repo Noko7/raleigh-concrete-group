@@ -552,6 +552,7 @@ minus whoever performed the action.
 | Approval recorded on a call | APPROVED BY PHONE + amount + what they took + the day agreed, and who recorded it. Not sent to the person who recorded it |
 | Customer answers a change order | CHANGE APPROVED or CHANGE TURNED DOWN + the new total, what was already collected and what's left |
 | The office corrects a payment they recorded | PAYMENT CORRECTED + the old and new figure, what's left to collect, what they now owe the office, and who corrected it |
+| Customer signs the agreement | AGREEMENT SIGNED + "you're clear to go ahead", the customer's phone, the job's service and address, and links to the signed copy and the job page. Not sent when the contractor signs: that is their own action |
 | Date confirmed / moved | JOB BOOKED or DATE CHANGED + brief |
 | **3 days / 1 day / morning of** | **JOB REMINDER + brief + "call Noah right away if you can't make it"** |
 | Customer declines | Declined |

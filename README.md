@@ -976,7 +976,9 @@ the job's documents page (texted a link if someone else pressed Send). Once they
 `/sign/<token>` (quiet hours apply) and signs on that page; before the contractor signs, the page only says it's
 not their turn yet. When the customer signs, the signed PDF and DocuSeal's audit log are copied into the private
 agreements bucket (DocuSeal's links expire in about 40 minutes; a missed copy is fetched again on the next visit
-to the job's documents page), the owner is texted once, and the customer can download their copy from the same
+to the job's documents page), the contractor is texted once (AGREEMENT SIGNED: they're clear to go ahead, with the
+customer's phone, the job's address and the signed copy) and so is the owner (an owner who is also the job's contractor
+gets just the one text), and the customer can download their copy from the same
 link. Declined or expired: the owner is texted once and it can be edited and sent again. **Cancel signing**
 archives the DocuSeal submission and makes it editable (old links then say they're no longer active). DocuSeal
 also emails the signers in order (`order: "preserved"`): only the contractor at first, then the customer
