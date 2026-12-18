@@ -28,10 +28,10 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          # 22 is what the tests need: node --test strips TypeScript types
-          # natively from this version, which is how the suite runs against
+          # Matches production (package.json engines: 26.x). node --test strips
+          # TypeScript types natively (22+), which is how the suite runs against
           # fees.ts with nothing installed to compile it.
-          node-version: "22"
+          node-version: "26"
           cache: npm
 
       # ci, not install: builds from the lockfile exactly, and fails rather
