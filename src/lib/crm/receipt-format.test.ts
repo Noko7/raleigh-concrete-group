@@ -20,6 +20,7 @@ import {
   withJobPracticeFlags,
   type PaymentReceipt,
   type ReceiptSnapshotInput,
+  methodLabel,
 } from "./receipt-format.ts";
 
 const input = (over: Partial<ReceiptSnapshotInput> = {}): ReceiptSnapshotInput => ({
@@ -221,7 +222,7 @@ test("CSV: commas, quotes and formulas can't break or run in a spreadsheet", () 
 
 test("CSV: a card payment the customer made online says so", () => {
   const row = receiptsCsv([receipt({ method: "card", recorded_by: null, recorded_by_name: null })], () => undefined).split("\r\n")[1];
-  assert.ok(row.includes(",Card,"));
+  assert.ok(row.includes(",Card (online),"));
   assert.ok(row.includes("Customer, online") || row.includes('"Customer, online"'));
 });
 
@@ -286,4 +287,10 @@ test("practice: the receipt passed in is never changed", () => {
   assert.equal(original.is_test, false);
   assert.notEqual(rows[0], original);
   assert.equal(rows[1], same);
+});
+
+test("methodLabel names a terminal card payment instead of echoing the raw value", () => {
+  assert.equal(methodLabel("card_terminal"), "Card");
+  assert.equal(methodLabel("card"), "Card (online)");
+  assert.equal(methodLabel("mystery"), "mystery");
 });

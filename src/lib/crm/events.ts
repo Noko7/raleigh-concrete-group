@@ -1,7 +1,7 @@
 // Plain-English activity log, shared by the job page and Security dashboard.
 import { BUSINESS_TZ, clockLabel } from "./clock";
 import { dollars, STATUS_LABELS } from "./constants";
-import { usd } from "./fees";
+import { METHOD_LABELS, usd, type PaymentMethod } from "./fees";
 import { fill, type Dict } from "./i18n";
 import { messageLabel } from "./messages";
 import type { QuoteEvent } from "./types";
@@ -332,7 +332,7 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
       const how = String(m.method ?? "payment");
       const fee = Number(m.fee_cents ?? 0);
       // The only record of whether the fee was collected with the payment or left owed.
-      return `${how === "card" ? "Card payment" : `${how.charAt(0).toUpperCase()}${how.slice(1)} recorded`}: ${centsUsd(m.amount_cents)}${
+      return `${how === "card" ? "Card payment" : `${how in METHOD_LABELS ? METHOD_LABELS[how as PaymentMethod] : `${how.charAt(0).toUpperCase()}${how.slice(1)}`} recorded`}: ${centsUsd(m.amount_cents)}${
         how === "card" ? ` (fee ${centsUsd(fee)})` : ""
       }`;
     }

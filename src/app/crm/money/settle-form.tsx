@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 
-import { METHOD_LABELS, RECORDED_METHODS, fromCents, usd, type PaymentMethod } from "@/lib/crm/fees";
+import { METHOD_LABELS, SETTLEMENT_METHODS, fromCents, usd, type PaymentMethod } from "@/lib/crm/fees";
 import { recordFeeSettlement, type SettleState } from "./actions";
 
 const initial: SettleState = { ok: false };
@@ -104,7 +104,7 @@ export function SettleForm({
               onChange={(e) => setMethod(e.target.value as PaymentMethod)}
               disabled={pending}
             >
-              {RECORDED_METHODS.map((m) => (
+              {SETTLEMENT_METHODS.map((m) => (
                 <option key={m} value={m}>
                   {METHOD_LABELS[m]}
                 </option>

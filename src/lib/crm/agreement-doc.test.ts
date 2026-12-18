@@ -483,6 +483,15 @@ test("payments received: only money that arrived, net of refunds, oldest first, 
   assert.ok(html.includes("Less payment received December 1, 2026</th>"), "Other isn't printed");
 });
 
+test("payments received: a terminal card payment keeps its method and prints as Card", () => {
+  const p = paymentsReceived([
+    { status: "paid", method: "card_terminal", amount_cents: 250000, refunded_cents: 0, paid_at: "2026-12-05T15:00:00Z", created_at: "2026-12-05T15:00:00Z" },
+  ]);
+  assert.deepEqual(p, [{ date: "2026-12-05", method: "card_terminal", amount_cents: 250000 }]);
+  const html = renderAgreementHtml(draftAgreement(input({ payments: p })));
+  assert.ok(html.includes("Less payment received December 5, 2026 (Card)"));
+});
+
 test("line items: sending needs them named and adding up to the job's total; none at all is fine", () => {
   const d = chris();
   const off = { ...d, values: { ...d.values, line_items: [...d.values.line_items, { title: "Permits", description: "", amount_cents: 30000 }] } };

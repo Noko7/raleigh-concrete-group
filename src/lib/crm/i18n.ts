@@ -862,8 +862,9 @@ const en = {
     voiding: "Voiding…",
     voided: "voided",
     methods: {
-      card: "Card",
+      card: "Card (online)",
       cash: "Cash",
+      card_terminal: "Card",
       venmo: "Venmo",
       zelle: "Zelle",
       check: "Check",

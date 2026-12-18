@@ -412,7 +412,7 @@ create table public.payment_receipts (
     receipt_number > 0
     and token ~ '^[0-9a-f]{32}$'
     and amount_cents > 0 and amount_cents <= 100000000
-    and method = ANY (ARRAY['card'::text, 'cash'::text, 'venmo'::text, 'zelle'::text, 'check'::text, 'other'::text])
+    and method = ANY (ARRAY['card'::text, 'cash'::text, 'card_terminal'::text, 'venmo'::text, 'zelle'::text, 'check'::text, 'other'::text])
     and char_length(customer_name) between 1 and 200
     and char_length(paid_to_name) between 1 and 200
     and (payment_note is null or char_length(payment_note) <= 500)
@@ -525,7 +525,7 @@ create table public.quote_payments (
   constraint quote_payments_pkey PRIMARY KEY (id),
   constraint quote_payments_quote_id_fkey FOREIGN KEY (quote_id) REFERENCES quote_requests(id) ON DELETE CASCADE,
   constraint quote_payments_recorded_by_fkey FOREIGN KEY (recorded_by) REFERENCES staff(id) ON DELETE SET NULL,
-  constraint qp_chk CHECK (((method = ANY (ARRAY['card'::text, 'cash'::text, 'venmo'::text, 'zelle'::text, 'check'::text, 'other'::text])) AND (status = ANY (ARRAY['pending'::text, 'paid'::text, 'failed'::text, 'refunded'::text, 'voided'::text])) AND (amount_cents > 0) AND (amount_cents <= 100000000) AND (fee_cents >= 0) AND (fee_cents < amount_cents) AND (refunded_cents >= 0) AND (refunded_cents <= amount_cents) AND ((note IS NULL) OR (char_length(note) <= 500))))
+  constraint qp_chk CHECK (((method = ANY (ARRAY['card'::text, 'cash'::text, 'card_terminal'::text, 'venmo'::text, 'zelle'::text, 'check'::text, 'other'::text])) AND (status = ANY (ARRAY['pending'::text, 'paid'::text, 'failed'::text, 'refunded'::text, 'voided'::text])) AND (amount_cents > 0) AND (amount_cents <= 100000000) AND (fee_cents >= 0) AND (fee_cents < amount_cents) AND (refunded_cents >= 0) AND (refunded_cents <= amount_cents) AND ((note IS NULL) OR (char_length(note) <= 500))))
 );
 
 create table public.quote_requests (
