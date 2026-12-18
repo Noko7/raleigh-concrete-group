@@ -123,7 +123,7 @@ function shouldLog(ip: string | null): boolean {
   return c.n <= FLOOD_LIMIT || c.n % FLOOD_EVERY === 0;
 }
 
-export async function middleware(request: NextRequest, event: NextFetchEvent) {
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const response = await handle(request);
   try {
     // Every request, link prefetches included: those headers are chosen by the client, so skipping them would let
