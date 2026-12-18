@@ -3,7 +3,7 @@
 // (PDFs, the CSV export, file and agreement downloads) add the size of what they sent. Both write the same row,
 // keyed by Vercel's per-request id (x-vercel-id), so a download is one request with its byte count, not two.
 //
-// Edge-safe (fetch only): used from middleware.ts and from Node route handlers. Never throws, never delays the
+// Edge-safe (fetch only): used from proxy.ts and from Node route handlers. Never throws, never delays the
 // response (callers hand the promise to waitUntil / don't await it on the hot path).
 import { after } from "next/server";
 
