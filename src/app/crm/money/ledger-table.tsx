@@ -37,7 +37,7 @@ export function LedgerTable({
   const [who, setWho] = useState("");
   const [job, setJob] = useState("");
   const [kind, setKind] = useState("");
-  const [window, setWindow] = useState<Window>("90");
+  const [window, setWindow] = useState<Window>("all");
 
   const rows = useMemo(() => {
     // eslint-disable-next-line react-hooks/purity -- client-side cutoff must reflect current time whenever the filter recomputes
