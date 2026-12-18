@@ -22,6 +22,9 @@ import {
   feeTotalCents,
   fromCents,
   isRecordedMethod,
+  isSettlementMethod,
+  METHOD_LABELS,
+  RECORDED_METHODS,
   readLedger,
   toCents,
   usd,
@@ -448,6 +451,29 @@ test("card is never a method somebody can type in", () => {
   assert.equal(isRecordedMethod("other"), true);
   assert.equal(isRecordedMethod("bitcoin"), false);
   assert.equal(isRecordedMethod(""), false);
+});
+
+test("card_terminal is a recorded method, behaves like cash, and is not Stripe card", () => {
+  assert.equal(isRecordedMethod("card_terminal"), true);
+  assert.ok(RECORDED_METHODS.includes("card_terminal"));
+  assert.equal(RECORDED_METHODS[0], "cash");
+  assert.equal(RECORDED_METHODS[1], "card_terminal");
+  assert.equal(RECORDED_METHODS[RECORDED_METHODS.length - 1], "other");
+  assert.equal(METHOD_LABELS.card_terminal, "Card");
+  assert.equal(METHOD_LABELS.card, "Card (online)", "the Stripe method can never be mistaken for it");
+
+  const total = 500000;
+  const cash = readLedger(total, null, [row({ amount_cents: total, method: "cash" })], INTRO_FEE_RATE);
+  const sq = readLedger(total, null, [row({ amount_cents: total, method: "card_terminal" })], INTRO_FEE_RATE);
+  assert.equal(sq.offStripeCents, total, "counts as money the crew holds");
+  assert.equal(sq.feeCollectedCents, 0);
+  assert.deepEqual(sq, cash, "same ledger as cash");
+});
+
+test("card_terminal is never a way to settle with the office", () => {
+  assert.equal(isSettlementMethod("card_terminal"), false);
+  assert.equal(isSettlementMethod("card"), false);
+  assert.equal(isSettlementMethod("zelle"), true);
 });
 
 // ── A second deposit on a change ────────────────────────────────────────────

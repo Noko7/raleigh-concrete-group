@@ -792,8 +792,9 @@ export const es: Dict = {
     voiding: "Anulando…",
     voided: "anulado",
     methods: {
-      card: "Tarjeta",
+      card: "Tarjeta (en línea)",
       cash: "Efectivo",
+      card_terminal: "Tarjeta",
       venmo: "Venmo",
       zelle: "Zelle",
       check: "Cheque",

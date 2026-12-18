@@ -12,14 +12,28 @@ export const INTRO_JOB_COUNT = 3;
 /** Half of the job up front, unless somebody types a different figure. */
 export const DEFAULT_DEPOSIT_PERCENT = 50;
 
-export const PAYMENT_METHODS = ["card", "cash", "venmo", "zelle", "check", "other"] as const;
+export const PAYMENT_METHODS = ["card", "cash", "card_terminal", "venmo", "zelle", "check", "other"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
-/** Everything except `card` is money the crew received and told us about. */
+/**
+ * Everything except `card` is money the crew received and told us about. `card` means an online Stripe payment;
+ * `card_terminal` is a card payment taken outside the online pay link (a terminal, or a charge made
+ * by hand) and recorded like cash.
+ */
 export const RECORDED_METHODS = PAYMENT_METHODS.filter((m) => m !== "card");
 
 /** A method somebody types into a form. Never `card` - that only comes from Stripe. */
 export type RecordedMethod = Exclude<PaymentMethod, "card">;
+
+/**
+ * How a contractor can pay the office its cut (fee_settlements.method). A terminal card payment is money taken
+ * from a customer, never a way to settle with the office, and fs_chk doesn't allow it.
+ */
+export const SETTLEMENT_METHODS = RECORDED_METHODS.filter((m) => m !== "card_terminal");
+export type SettlementMethod = Exclude<RecordedMethod, "card_terminal">;
+export function isSettlementMethod(value: string): value is SettlementMethod {
+  return (SETTLEMENT_METHODS as readonly string[]).includes(value);
+}
 
 /**
  * String in, RecordedMethod out. A guard because RECORDED_METHODS' element type
@@ -30,8 +44,9 @@ export function isRecordedMethod(value: string): value is RecordedMethod {
 }
 
 export const METHOD_LABELS: Record<PaymentMethod, string> = {
-  card: "Card",
+  card: "Card (online)",
   cash: "Cash",
+  card_terminal: "Card",
   venmo: "Venmo",
   zelle: "Zelle",
   check: "Check",

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { getSession } from "@/lib/crm/auth";
 import { cleanAmount } from "@/lib/crm/constants";
-import { isRecordedMethod, usd } from "@/lib/crm/fees";
+import { isSettlementMethod, usd } from "@/lib/crm/fees";
 import { recordSettlement } from "@/lib/crm/payments";
 import { getQuote, getStaffById } from "@/lib/crm/queries";
 
@@ -34,7 +34,7 @@ export async function recordFeeSettlement(_prev: SettleState, formData: FormData
   const amountCents = Math.round(dollars * 100);
 
   const method = String(formData.get("method") ?? "");
-  if (!isRecordedMethod(method)) return { ok: false, error: "Pick how they sent it." };
+  if (!isSettlementMethod(method)) return { ok: false, error: "Pick how they sent it." };
 
   // Optional job; must be one of this contractor's.
   const quoteId = String(formData.get("quote_id") ?? "").trim() || null;
