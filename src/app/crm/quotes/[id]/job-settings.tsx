@@ -40,11 +40,13 @@ export function JobSettings({
   // Follow the saved values when they change underneath (a send moves the status, the customer approves).
   const sig = [initial.name, initial.status, initial.assigned_to ?? "", initial.internal_notes ?? "", initial.cc_phone ?? ""].join("|");
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- resync local draft fields when the server copy changes */
     setName(initial.name);
     setStatus(initial.status);
     setAssigned(initial.assigned_to ?? "");
     setNotes(initial.internal_notes ?? "");
     setCc(initial.cc_phone ?? "");
+    /* eslint-enable react-hooks/set-state-in-effect */
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
 

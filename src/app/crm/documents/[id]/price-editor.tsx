@@ -21,6 +21,7 @@ const dollars = (cents: number) => (cents / 100).toFixed(2);
 /** A dollar amount box that keeps what is being typed ("12.") and commits cents when it loses focus. */
 function AmountInput({ cents, onCommit, label, disabled }: { cents: number; onCommit: (c: number) => void; label: string; disabled: boolean }) {
   const [text, setText] = useState(dollars(cents));
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- resync the typed text when the committed cents change from the parent
   useEffect(() => setText(dollars(cents)), [cents]);
   return (
     <input

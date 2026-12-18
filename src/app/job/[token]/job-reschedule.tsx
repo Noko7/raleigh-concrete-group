@@ -49,6 +49,7 @@ export function JobReschedule({
 
   // Saved: fold back (the new date is already shown above). Failures keep the input.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- folds the form when the server action result reports success
     if (state.ok) setOpen(false);
   }, [state]);
 

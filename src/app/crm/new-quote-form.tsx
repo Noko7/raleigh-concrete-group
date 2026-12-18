@@ -20,6 +20,7 @@ export function NewQuoteForm({ contractors }: { contractors: ContractorOption[] 
   // Collapse once saved (the lead appears via revalidatePath) so the open form doesn't invite a duplicate.
   useEffect(() => {
     if (state.ok) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- collapse and reset once the server action reports success
       setOpen(false);
       setQuoteType("");
       setSendText(false);

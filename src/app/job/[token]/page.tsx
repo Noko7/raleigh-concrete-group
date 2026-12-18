@@ -51,6 +51,7 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
   // Lost or archived: contractors are locked out, and the owner sees they tried.
   if (session.staff.role !== "owner" && (quote.status === "lost" || quote.archived_at)) {
     // Not the refresh straight after they marked it Lost themselves.
+    // eslint-disable-next-line react-hooks/purity -- server component with force-dynamic: per-request time is intended
     const justChanged = Date.now() - new Date(quote.updated_at ?? 0).getTime() < 2 * 60 * 1000;
     if (!justChanged) await bumpCrewView(quote.id, session.staff.id, true);
     notFound();

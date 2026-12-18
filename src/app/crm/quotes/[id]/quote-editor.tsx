@@ -110,6 +110,7 @@ export function QuoteEditor({ id, options, packages, customerName, service, prev
     return out;
   }, [options]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resync local draft rows when the server copy changes after a save/refresh
     setRows(rowsFromOptions(options));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [optionsSig]);
@@ -127,6 +128,7 @@ export function QuoteEditor({ id, options, packages, customerName, service, prev
     return out;
   }, [packages]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resync local draft package rows when the server copy changes after a save/refresh
     setPkgRows(rowsFromPackages(packages));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [packagesSig]);
@@ -141,6 +143,7 @@ export function QuoteEditor({ id, options, packages, customerName, service, prev
     [initial],
   );
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resync local draft fields when the server copy changes after a save/refresh
     setAmount(initial.quote_amount != null ? String(initial.quote_amount) : "");
     setSummary(initial.quote_summary ?? "");
     setSections({
@@ -152,6 +155,7 @@ export function QuoteEditor({ id, options, packages, customerName, service, prev
 
   // After a save/send, refresh so badge, log and page reflect it immediately.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to the server action result (external async outcome)
     if (state.sent) setConfirming(false);
     if (state.ok || state.sent) {
       router.refresh();

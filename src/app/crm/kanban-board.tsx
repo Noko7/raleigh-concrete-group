@@ -121,6 +121,7 @@ export function KanbanBoard({ base, role, initialQuotes, contractors, nameMap, l
     [initialQuotes],
   );
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- re-sync from a fresh server snapshot only when its signature changes
     setQuotes(initialQuotes);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSig]);
@@ -172,7 +173,7 @@ export function KanbanBoard({ base, role, initialQuotes, contractors, nameMap, l
   }, [quotes, graceFrom]);
 
   // Only leads past 12h, so a morning's fresh leads don't read as a backlog.
-  const staleByContractor = useMemo(() => {
+  const staleByContractor = (() => {
     if (role !== "owner") return [];
     const counts = new Map<string, number>();
     for (const q of quotes) {
@@ -183,13 +184,14 @@ export function KanbanBoard({ base, role, initialQuotes, contractors, nameMap, l
     return [...counts.entries()]
       .map(([id, n]) => ({ id, name: id ? (nameMap[id] ?? t.pipeline.crew) : t.pipeline.unassigned, n }))
       .sort((a, b) => b.n - a.n);
-  }, [quotes, role, nameMap, t, graceFrom]);
+  })();
 
   // Start on the first non-empty stage, on first load only, so picking an empty stage doesn't bounce back.
   const [stagePicked, setStagePicked] = useState(false);
   useEffect(() => {
     if (stagePicked || quotes.length === 0) return;
     const firstBusy = STATUSES.find((sx) => quotes.some((q) => q.status === sx));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time initial stage pick once data arrives
     if (firstBusy) setStage(firstBusy);
     setStagePicked(true);
   }, [quotes, stagePicked]);

@@ -30,6 +30,7 @@ export function MessageLog({ messages, isOwner }: { messages: QuoteMessage[]; is
   // Cancelled is not failed: someone decided it shouldn't go.
   const failed = messages.filter((m) => !m.ok && !isHeld(m) && !isCancelled(m)).length;
   // Retry (owner only) shows only where the rules allow one; the server checks them again.
+  // eslint-disable-next-line react-hooks/purity -- server-rendered per-request now, not a Client Component
   const nowMs = Date.now();
 
   return (

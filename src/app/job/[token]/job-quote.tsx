@@ -104,6 +104,7 @@ export function JobQuote({
   useEffect(() => {
     if (!scrollToForm || !open) return;
     document.getElementById("job-quote")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- consumes a one-shot flag right after the DOM scroll it triggers
     setScrollToForm(false);
   }, [scrollToForm, open]);
   const formRef = useRef<HTMLFormElement>(null);
@@ -123,6 +124,7 @@ export function JobQuote({
     .join("~");
   const storedRows = useMemo(() => rowsFromOptions(options), [optionsSig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resync editable rows after a save; must keep post-render timing
     setRows(rowsFromOptions(options));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [optionsSig]);
@@ -132,6 +134,7 @@ export function JobQuote({
     .join("~");
   const storedPkgRows = useMemo(() => rowsFromPackages(packages), [packagesSig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resync editable package rows after a save; must keep post-render timing
     setPkgRows(rowsFromPackages(packages));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [packagesSig]);
@@ -203,6 +206,7 @@ export function JobQuote({
     if (state.ok || state.sent) router.refresh();
     // A successful send folds the form; a refusal keeps everything typed.
     if (state.sent && !state.error) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to the server action result, an external async outcome
       setOpen(false);
       setEnglish(null);
     }

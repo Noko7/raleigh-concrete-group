@@ -130,6 +130,7 @@ function SpellShell({
 
   // Controlled fields change from outside too (a save resyncs them).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- text is also set by input events, so it cannot be purely derived from value
     if (value !== undefined) setText(String(value ?? ""));
   }, [value]);
 
@@ -179,6 +180,7 @@ function SpellShell({
 
   return (
     <div className="sp-wrap">
+      {/* eslint-disable-next-line react-hooks/refs -- ref object is only attached to the field element; .current is never read in render */}
       {children(fieldRef, handlers)}
       {speller && (
         <div ref={overlayRef} className={multiline ? "sp-overlay" : "sp-overlay sp-overlay-line"} aria-hidden="true">
