@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { FaqSection } from "@/components/faq-section";
 import { GalleryCarousel } from "@/components/gallery-carousel";
 import { JsonLd } from "@/components/json-ld";
+import { PageFeature } from "@/components/page-feature";
 import { CtaButtons, MobileBar, QuoteCta, ServiceCard, SiteFooter } from "@/components/site-chrome";
 import { SiteHeader } from "@/components/site-header";
 import { breadcrumbSchema, faqSchema, serviceSchema } from "@/lib/seo";
@@ -124,6 +125,8 @@ export function CityServicePage({
             </div>
           </section>
         )}
+
+        <PageFeature path={`/${locationKey}/${slug}`} />
 
         <section className="mx-auto w-full max-w-6xl px-4 pb-12 md:px-8">
           <div className="rounded-3xl border border-white/10 bg-white/5 p-6 md:p-10">

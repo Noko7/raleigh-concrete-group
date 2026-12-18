@@ -1,10 +1,12 @@
 import Image from "next/image";
+import Link from "next/link";
 
 import { BeforeAfterSlider } from "@/components/before-after-slider";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { FaqSection } from "@/components/faq-section";
 import { GalleryCarousel } from "@/components/gallery-carousel";
 import { JsonLd } from "@/components/json-ld";
+import { PageFeature } from "@/components/page-feature";
 import { CtaButtons, MobileBar, QUOTE_CTA, QuoteCta, ServiceCard, SiteFooter } from "@/components/site-chrome";
 import { SiteHeader } from "@/components/site-header";
 import { breadcrumbSchema, faqSchema, serviceSchema } from "@/lib/seo";
@@ -15,6 +17,7 @@ import {
   galleryImages,
   getService,
   getServiceFaqs,
+  isCityServicePair,
   links,
   type Service,
   serviceSingular,
@@ -35,6 +38,7 @@ export function ServicePage({ service }: { service: Service }) {
         showcaseFallbacks[0];
   const isCommercial = commercialServiceSlugs.has(service.slug);
   const faqs = getServiceFaqs(service.slug);
+  const hasRaleighPage = isCityServicePair("raleigh", service.slug);
   const otherServices = isCommercial
     ? Array.from(commercialServiceSlugs)
         .filter((slug) => slug !== service.slug)
@@ -73,8 +77,13 @@ export function ServicePage({ service }: { service: Service }) {
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_30%,rgba(194,104,42,0.18),transparent_48%)]" />
           <div className="relative mx-auto grid w-full max-w-6xl gap-10 px-4 md:px-8 lg:grid-cols-2 lg:items-center">
             <div>
-              <h1 className="mb-5 font-headline text-5xl leading-[0.95] text-ivory md:text-7xl">
-                {service.name}
+              {/* The longer "<service> in Raleigh, NC" headings take the city pages' size. */}
+              <h1
+                className={`mb-5 font-headline text-ivory ${
+                  service.h1 ? "text-4xl leading-[1] md:text-6xl" : "text-5xl leading-[0.95] md:text-7xl"
+                }`}
+              >
+                {service.h1 ?? service.name}
               </h1>
               <p className="mb-8 max-w-lg text-lg text-slate-300">{service.intro}</p>
               <CtaButtons />
@@ -188,6 +197,8 @@ export function ServicePage({ service }: { service: Service }) {
           </div>
         </section>
 
+        <PageFeature path={`/services/${service.slug}`} />
+
         <section className="mx-auto w-full max-w-6xl px-4 pb-12 md:px-8">
           <h2 className="mb-6 font-headline text-4xl text-ivory">Recent Work</h2>
           <GalleryCarousel images={galleryImages} />
@@ -204,6 +215,13 @@ export function ServicePage({ service }: { service: Service }) {
               <ServiceCard key={other.slug} href={`/services/${other.slug}`} title={other.name} blurb={other.blurb} />
             ))}
           </div>
+          {hasRaleighPage && (
+            <div className="mt-6 text-sm font-bold uppercase tracking-[0.12em] text-amber-accent">
+              <Link href={`/raleigh/${service.slug}`} className="transition hover:text-ivory">
+                {service.name} in Raleigh →
+              </Link>
+            </div>
+          )}
         </section>
 
         <SiteFooter />

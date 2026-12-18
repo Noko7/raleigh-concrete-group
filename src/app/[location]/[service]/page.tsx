@@ -27,8 +27,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const content = getCityServiceContent(location as LocationKey, service);
   if (!content) return { title: "Page Not Found" };
 
+  // `absolute`: metaTitle is the whole title, and the layout template would append the brand again.
   return {
-    title: content.metaTitle,
+    title: { absolute: content.metaTitle },
     description: content.metaDescription,
     alternates: { canonical: `/${location}/${service}` },
     openGraph: {
