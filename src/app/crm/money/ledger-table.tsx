@@ -40,6 +40,7 @@ export function LedgerTable({
   const [window, setWindow] = useState<Window>("90");
 
   const rows = useMemo(() => {
+    // eslint-disable-next-line react-hooks/purity -- client-side cutoff must reflect current time whenever the filter recomputes
     const since = window === "all" ? 0 : Date.now() - Number(window) * 86_400_000;
     return entries.filter((e) => {
       if (who && (e.staffId ?? "") !== who) return false;

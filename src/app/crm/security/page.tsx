@@ -85,6 +85,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
   const asked = (await searchParams).window;
   const range = isWindow(asked) ? asked : "24h";
 
+  // eslint-disable-next-line react-hooks/purity -- per-request cutoff in a Server Component, computed once per render
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
   const [attempts, staff, activity, traffic, claudeOn, claudeConnections, claudeActivity] = await Promise.all([
     listLoginAttempts(session, 2000, since),
@@ -105,6 +106,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
 
   const nameMap = new Map(staff.map((s) => [s.id, s.full_name || s.email || "Staff"]));
 
+  // eslint-disable-next-line react-hooks/purity -- per-request cutoff in a Server Component, computed once per render
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
   const last24h = attempts.filter((a) => new Date(a.created_at).getTime() >= dayAgo);
   const failed24h = last24h.filter((a) => !a.success);

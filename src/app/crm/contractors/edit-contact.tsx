@@ -34,6 +34,7 @@ export function EditContact({
 
   // Close once saved; the row already shows the new values.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- close once the server action reports success
     if (state.ok) setOpen(false);
   }, [state.ok]);
 

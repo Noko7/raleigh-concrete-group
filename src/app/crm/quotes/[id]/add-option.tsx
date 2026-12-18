@@ -85,6 +85,7 @@ export function AddOption({
   // Sent: close and refresh so the new line shows in Quotes sent.
   useEffect(() => {
     if (state.ok && state.sent) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- close the modal when the server action reports sent
       setOpen(false);
       router.refresh();
     }
@@ -103,6 +104,7 @@ export function AddOption({
   const [translating, setTranslating] = useState(false);
   const [translateError, setTranslateError] = useState<string | null>(null);
   // Editing the Spanish after a review makes that English stale.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- invalidate the reviewed English whenever the Spanish source fields change
   useEffect(() => setEnglish(null), [keepTitle, keepDesc, addTitle, addDesc]);
   const all = dict(locale);
   const newN = options.length + (converting ? 2 : 1);

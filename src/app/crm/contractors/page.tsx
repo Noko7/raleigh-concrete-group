@@ -34,6 +34,7 @@ export default async function ContractorsPage() {
   const contractors = staff.filter((s) => s.role === "contractor");
 
   // So an unfinished signup is visible instead of silently missing.
+  // eslint-disable-next-line react-hooks/purity -- per-request now in a Server Component, computed once per render
   const now = Date.now();
   const invites = rawInvites.map((i) => {
     const expired = new Date(i.expires_at).getTime() <= now;

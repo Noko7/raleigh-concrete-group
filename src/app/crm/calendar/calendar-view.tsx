@@ -222,6 +222,7 @@ export function CalendarView({
   // Applied after mount, so the server and the first client render agree.
   useEffect(() => {
     const saved = window.localStorage.getItem(VIEW_KEY);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read localStorage after mount so server and first client render match
     if (saved === "list" || saved === "month") setView(saved);
     else if (window.matchMedia("(min-width: 900px)").matches) setView("month");
   }, []);
@@ -238,6 +239,7 @@ export function CalendarView({
   useEffect(() => {
     const s = moveState.ok ? moveState.message : moveState.error;
     if (s) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to the server action result
       setToast(tr(locale, s));
       if (moveState.ok) setSelected(null);
     }
@@ -246,6 +248,7 @@ export function CalendarView({
   useEffect(() => {
     const s = delState.ok ? delState.message : delState.error;
     if (s) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to the server action result
       setToast(tr(locale, s));
       if (delState.ok) setSelected(null);
     }

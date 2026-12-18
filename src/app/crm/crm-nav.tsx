@@ -42,6 +42,7 @@ export function CrmNav({ base, items }: { base: string; items: NavItem[] }) {
 
   // Navigating closes it.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- close the menu when the route changes
     setOpen(false);
   }, [pathname]);
 

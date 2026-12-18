@@ -122,6 +122,7 @@ export function TrafficSection({ traffic, range, base }: { traffic: Traffic | nu
   const flagged = (t?.by_bytes ?? []).filter((r) => anomalyReasons(Number(r.bytes), median, total).length > 0);
   const series = t ? bars(t, range) : [];
   const maxBytes = Math.max(1, ...series.map((s) => s.bytes));
+  // eslint-disable-next-line react-hooks/purity -- server-rendered per-request staleness check, not a Client Component
   const stale = t?.last_received ? Date.now() - new Date(t.last_received).getTime() > 6 * 3_600_000 : false;
 
   return (

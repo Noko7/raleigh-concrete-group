@@ -37,6 +37,7 @@ export function ClaudeSection({
   names: Map<string, string>;
 }) {
   const live = connections.filter((c) => state(c).label === "Active");
+  // eslint-disable-next-line react-hooks/purity -- server-rendered per-request 24h cutoff, not a Client Component
   const reads24h = activity.filter((a) => a.kind === "tool" && Date.parse(a.at) > Date.now() - 86400000).length;
   const refused = activity.filter((a) => !a.ok).length;
 

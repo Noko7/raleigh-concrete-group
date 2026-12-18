@@ -40,6 +40,7 @@ export function EstimateCard({
   const [notify, setNotify] = useState(true);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- close the form when the server action reports success
     if (state.ok) setOpen(false);
   }, [state]);
 

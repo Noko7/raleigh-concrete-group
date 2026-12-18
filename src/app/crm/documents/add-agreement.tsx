@@ -44,9 +44,11 @@ export function AddAgreement({
   // Collapse once saved; the row appears via revalidatePath.
   useEffect(() => {
     if (state.ok) {
+      /* eslint-disable react-hooks/set-state-in-effect -- collapse and clear the form when the server action reports success */
       setOpen(false);
       setFilePath("");
       setFileName("");
+      /* eslint-enable react-hooks/set-state-in-effect */
     }
   }, [state.ok]);
 
