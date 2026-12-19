@@ -1,7 +1,6 @@
 // One section per page that no other page has, so Google sees distinct pages rather than one template with the
 // keyword swapped. Keyed by URL path. Same business rules as the rest of site-data: no price figures, warranty
 // or licensing claims.
-import { stampPatternGuideUrl } from "./site-data.ts";
 
 export type FeatureTable = {
   kind: "table";
@@ -13,11 +12,13 @@ export type FeatureTable = {
   links?: { label: string; href: string }[];
 };
 
-export type FeaturePatterns = {
-  kind: "patterns";
+// Photos of our own jobs. Captions describe the look in plain words: no supplier pattern or color names, which
+// change from catalog to catalog.
+export type FeatureGallery = {
+  kind: "gallery";
   heading: string;
   lead: string;
-  looks: { look: string; suits: string; patterns: string[]; href: string }[];
+  photos: { src: string; caption: string }[];
 };
 
 export type FeatureCards = {
@@ -27,10 +28,7 @@ export type FeatureCards = {
   cards: { title: string; body: string }[];
 };
 
-export type PageFeature = FeatureTable | FeaturePatterns | FeatureCards;
-
-// Page numbers of each pattern family in the supplier's guide, so a card opens on the right page.
-const guidePage = (page: number) => `${stampPatternGuideUrl}#page=${page}`;
+export type PageFeature = FeatureTable | FeatureGallery | FeatureCards;
 
 export const pageFeatures: Record<string, PageFeature> = {
   "/raleigh/concrete-driveways": {
@@ -49,63 +47,43 @@ export const pageFeatures: Record<string, PageFeature> = {
   },
 
   "/raleigh/stamped-decorative-concrete": {
-    kind: "patterns",
-    heading: "Stamped Concrete Patterns by Look",
-    lead: "Pick the look first: slate, stone, brick, wood plank or a plain stone texture. Then choose the colors.",
-    looks: [
-      {
-        look: "Slate",
-        suits: "Squared stone shapes in a random layout. A common pick for back patios.",
-        patterns: ["Ashlar Slate", "Majestic Ashlar", "Cottage Slate"],
-        href: guidePage(6),
-      },
-      {
-        look: "Stone & Cobblestone",
-        suits: "Rounded cobbles and flagstone for a hand-laid look on walkways and entries.",
-        patterns: ["Mayan Cobblestone", "Verona Cobblestone", "York Bluestone"],
-        href: guidePage(12),
-      },
-      {
-        look: "Brick",
-        suits: "Classic brick layouts to match a brick house, porch or chimney.",
-        patterns: ["New Brick Herringbone", "New Brick Basket Weave", "Old Chicago Running Bond"],
-        href: guidePage(30),
-      },
-      {
-        look: "Wood Plank",
-        suits: "Wood-grain planks that won't rot or splinter, for pool surrounds and deck landings.",
-        patterns: ["Wood Plank", "Hardwood Planks", "Gilpin's Falls Bridge Plank"],
-        href: guidePage(34),
-      },
-      {
-        look: "Stone Texture",
-        suits: "Stone texture with no joint pattern, for borders and pool decks.",
-        patterns: ["Heavy Stone Texture", "Italian Slate Texture", "Travertine Texture"],
-        href: guidePage(40),
-      },
+    kind: "gallery",
+    heading: "Stamped Concrete Colors & Patterns",
+    lead: "Every stamped job gets the pattern and colors you pick, matched to your house. Here's how a few have turned out.",
+    photos: [
+      { src: "/images/decorative_stampted_back_patio.png", caption: "Gray squared-stone patio with a dark border" },
+      { src: "/images/stamped_patio.png", caption: "Charcoal flagstone patio" },
+      { src: "/images/stampted_patio_2.png", caption: "Round patio in a fan pattern" },
+      { src: "/images/decorative_stamped_back_porch.png", caption: "Tan flagstone back porch" },
+      { src: "/images/decorative_stamped_driveway.png", caption: "Driveway with dark color bands and a star inlay" },
     ],
   },
 
   "/services/concrete-repair-resurfacing": {
     kind: "table",
-    heading: "Repair, Resurface or Replace?",
-    lead: "The slab underneath decides the fix: sound slabs get repaired or resurfaced, failed ones get replaced.",
+    heading: "Repair or Replace Your Driveway?",
+    lead: "If a driveway has cracked apart, sunk or heaved, the base under it has failed, and replacement is the fix that lasts.",
     columns: ["What you see", "The fix", "Why"],
     rows: [
       [
-        "Hairline or isolated cracks, slab still level",
-        "Crack repair",
-        "Sealing the cracks keeps water out from under the slab, which is what widens them.",
-      ],
-      [
-        "Flaking, pitting or a worn surface on a solid slab",
+        "A worn, flaking or pitted surface on a solid, level slab",
         "Resurfacing",
-        "A bonded overlay gives the slab a new top surface without tearing it out.",
+        "The slab underneath is sound, so a bonded overlay can give it a new top surface.",
       ],
       [
-        "Sunken or heaved sections, wide or spreading cracks, a crumbling base",
+        "Cracks that have widened, spread or split the slab into pieces",
         "Replacement",
-        "A patch won't hold over a failed base. It comes out, the base and drainage get fixed, and it's re-poured.",
+        "Spreading cracks mean the base has moved. Filler treats the symptom, and the cracks open back up.",
+      ],
+      [
+        "Sunken, heaved or tilted sections",
+        "Replacement",
+        "The base under that section has settled or washed out. The slab comes out, the base and drainage get fixed, and it's re-poured.",
+      ],
+      [
+        "Crumbling edges, standing water or an old, thin slab",
+        "Replacement",
+        "Older driveways were often poured thin over poor base. A new reinforced slab on a compacted base outlasts any patch.",
       ],
     ],
     links: [
@@ -122,10 +100,6 @@ export const pageFeatures: Record<string, PageFeature> = {
       {
         title: "Priced to Your Spec",
         body: "Send the drawings and the concrete spec sections, usually 03 30 00 Cast-in-Place Concrete and 32 13 13 Concrete Paving, and the quote follows them line by line.",
-      },
-      {
-        title: "ADA Ramps & Walks",
-        body: "Ramps and accessible walks are formed to the slopes on the approved drawings. The 2010 ADA Standards cap ramps at 1:12 and walk cross slopes at 1:48.",
       },
       {
         title: "Access Kept Open",

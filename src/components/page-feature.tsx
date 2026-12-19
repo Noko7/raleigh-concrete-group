@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { type PageFeature as Feature, pageFeatures } from "@/lib/page-features";
@@ -68,39 +69,30 @@ function FeatureBody({ feature }: { feature: Feature }) {
         </>
       );
 
-    case "patterns":
+    case "gallery":
       return (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {feature.looks.map((look) => (
-            <a
-              key={look.look}
-              href={look.href}
-              target="_blank"
-              rel="noopener"
-              className="group flex flex-col rounded-2xl border border-white/10 bg-white/5 p-5 transition hover:border-amber-accent/60 hover:bg-amber-accent/5"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="font-headline text-2xl text-ivory">{look.look}</h3>
-                <span className="text-xl text-amber-accent opacity-70 transition group-hover:opacity-100" aria-hidden="true">
-                  ↗
-                </span>
-              </div>
-              <p className="mt-1 mb-4 text-slate-300">{look.suits}</p>
-              <ul className="mt-auto flex flex-wrap gap-2">
-                {look.patterns.map((name) => (
-                  <li key={name} className="rounded-full border border-white/15 bg-black/30 px-3 py-1 text-sm text-slate-200">
-                    {name}
-                  </li>
-                ))}
-              </ul>
-            </a>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {feature.photos.map((photo) => (
+            <li key={photo.src}>
+              <figure className="overflow-hidden rounded-2xl border border-white/10 bg-white/5">
+                <Image
+                  src={photo.src}
+                  alt={`Stamped concrete: ${photo.caption.toLowerCase()}`}
+                  width={800}
+                  height={600}
+                  className="aspect-[4/3] h-auto w-full object-cover"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                />
+                <figcaption className="px-4 py-3 text-slate-200">{photo.caption}</figcaption>
+              </figure>
+            </li>
           ))}
-        </div>
+        </ul>
       );
 
     case "cards":
       return (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className={`grid gap-4 ${feature.cards.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
           {feature.cards.map((card) => (
             <div key={card.title} className="rounded-2xl border border-white/10 bg-white/5 p-5">
               <h3 className="mb-2 font-headline text-2xl text-ivory">{card.title}</h3>

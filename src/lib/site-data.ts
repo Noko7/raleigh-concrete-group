@@ -186,7 +186,7 @@ export const services: Service[] = [
     group: "core",
     metaTitle: "Stamped & Decorative Concrete | Raleigh Concrete Group",
     metaDescription:
-      "Stamped, colored and textured concrete that looks like slate, stone, brick or wood plank, for patios, walkways and pool decks. Sealed. Free quote.",
+      "Stamped, colored and textured concrete that looks like slate, flagstone or brick, in custom colors for patios, walkways and pool decks. Free quote.",
     blurb:
       "Stamped, colored and textured concrete in Raleigh that mimics stone or brick for a fraction of the cost.",
     intro:
@@ -255,18 +255,18 @@ export const services: Service[] = [
     name: "Concrete Repair & Resurfacing",
     navLabel: "Repair & Resurfacing",
     group: "concrete",
-    metaTitle: "Concrete Driveway Repair Raleigh NC | Repair or Resurface?",
+    metaTitle: "Concrete Driveway Repair Raleigh NC | Repair or Replace?",
     metaDescription:
-      "Cracked or worn concrete driveway in Raleigh? See when crack repair, resurfacing or replacement is the right fix, then get a free, honest written quote.",
+      "Cracked or sinking driveway in Raleigh? Patches rarely last over a failed base. See when full replacement is the real fix, then get a free written quote.",
     h1: "Concrete Driveway Repair in Raleigh, NC",
     blurb:
-      "Fix cracks, settling and worn concrete in Raleigh without a full tear-out.",
+      "Cracked, sinking or worn concrete in Raleigh, and a straight answer on whether it can be saved or needs replacing.",
     intro:
-      "Not every tired slab needs to be ripped out. We repair cracks, lift settling concrete and resurface worn surfaces across Raleigh, so your concrete looks new for a lot less than full replacement.",
+      "Most cracked driveways are past patching. Cracks and sunken sections usually mean the base underneath has failed, and filler on top doesn't fix that. We'll tell you straight whether your slab can be resurfaced or needs to come out, and when it does, we tear it out, fix the base and re-pour.",
     bullets: [
-      "Crack and joint repair",
-      "Resurfacing and overlays",
-      "No full tear-out needed",
+      "Honest repair-or-replace assessment",
+      "Resurfacing for worn but solid slabs",
+      "Full tear-out and re-pour when the base has failed",
       "Free quote",
     ],
     image: "/images/after_cracked_concrete_driveway.png",
@@ -311,7 +311,7 @@ export const services: Service[] = [
     bullets: [
       "Sidewalks and walkways",
       "Parking and approach slabs",
-      "ADA-aware ramps and pads",
+      "Pours phased to keep access open",
       "Free quote",
     ],
     image: "/images/walkway_entryway-commercial.png",
@@ -325,7 +325,7 @@ export const services: Service[] = [
     group: "concrete",
     metaTitle: "Commercial Sidewalk Contractor Raleigh NC",
     metaDescription:
-      "Commercial sidewalks, entry walks and ADA ramps in Raleigh for office, retail, medical and HOA properties, sequenced to keep access open. Free quote.",
+      "Commercial sidewalks and entry walks in Raleigh for office, retail, medical and HOA properties, sequenced so foot traffic keeps moving. Free quote.",
     h1: "Commercial Sidewalks in Raleigh, NC",
     blurb:
       "Commercial sidewalk and entry walkway concrete for offices, retail and medical properties across Raleigh.",
@@ -577,7 +577,7 @@ const serviceFaqMap: Record<string, FaqItem[]> = {
     },
     {
       q: "Should I repair or replace my concrete driveway?",
-      a: "If you have isolated cracks or surface wear, resurfacing or repair is often enough. Once you see widespread cracking, sinking sections, or a failing base, a full tear-out and re-pour is the longer-lasting fix. We'll tell you honestly which one your driveway needs.",
+      a: "If the slab is solid and level and only the surface is worn, resurfacing can work. Cracks that keep growing, sinking sections or crumbling edges mean the base has failed, and a full tear-out and re-pour on a new base is the fix that lasts. We'll tell you honestly which one your driveway needs.",
     },
     {
       q: "How thick should a concrete driveway be?",
@@ -659,25 +659,21 @@ const serviceFaqMap: Record<string, FaqItem[]> = {
   "concrete-repair-resurfacing": [
     {
       q: "When is concrete repair worth it instead of replacement?",
-      a: "If the slab is structurally sound with surface cracks, spalling or worn finish, resurfacing restores the look for less than a full replacement. Once the base has failed or sections are sinking, replacement is the better long-term call. We'll give you a straight answer after we look at it.",
+      a: "When the slab is solid and level and only the surface is worn or flaking, resurfacing restores the look for less than a full replacement. Once the base has failed or sections are sinking, replacement is the better long-term call. We'll give you a straight answer after we look at it.",
     },
     {
       q: "Can a cracked concrete driveway be repaired?",
-      a: "Usually, if the slab is still level and the cracks are narrow. We clean the cracks out and seal them so water can't get underneath and widen them. If sections have sunk, heaved or broken apart, a repair won't last and replacement is the better spend.",
+      a: "It depends on why it cracked. Cracks that keep widening, or sections that have sunk or heaved, mean the base underneath has failed, and crack filler won't hold for long. That's why we usually recommend replacing the driveway on a properly prepared base. If the slab is solid and only the surface is worn, resurfacing can work.",
     },
     {
-      q: "Will a repaired crack still show?",
-      a: "Yes. A sealed crack stays visible; the repair is there to keep water out and stop the crack spreading. If you want the whole surface to look even again, resurfacing covers the slab with a new top layer.",
+      q: "Is it cheaper to repair or replace a concrete driveway?",
+      a: "A repair costs less up front, but a patch over a failed base tends to fail again, so you end up paying twice. We'll quote the replacement in writing so you can compare it against the real cost of patching.",
     },
   ],
   "commercial-flatwork": [
     {
       q: "Can you bid from our drawings and spec sections?",
       a: "Yes. Send the drawings and the concrete spec sections and we'll price against them line by line, and flag anything unclear before we bid rather than after.",
-    },
-    {
-      q: "Do you pour ADA ramps and accessible walks?",
-      a: "Yes. We form ramps and accessible walks to the slopes on the approved drawings. Inspection and sign-off stay with the design team and the permitting authority.",
     },
   ],
   "paver-driveways": [
@@ -785,7 +781,7 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
     metaTitle: "Stamped Concrete Patio Raleigh NC | Patterns & Colors",
     heading: "Stamped Concrete Patios in Raleigh, NC",
     metaDescription:
-      "Stamped concrete patios in Raleigh in ashlar slate, cobblestone, brick and wood-plank patterns, sealed for NC sun. Browse patterns by look. Free quote.",
+      "Stamped concrete patios in Raleigh in the pattern and colors you pick, from flagstone to slate looks, sealed for NC sun. See recent work. Free quote.",
     intro: [
       "Stamped concrete gives Raleigh homeowners the look of stone, brick or slate for a fraction of what those materials cost to install. We pour and stamp patios, walkways, porches and pool decks across Raleigh, from Five Points bungalows to new construction in Brier Creek.",
       "We work with a wide range of patterns and color combinations, and we seal every stamped surface so it stands up to Raleigh's UV-heavy summers. On walkways and pool decks we mix a non-slip additive into the sealer so the surface stays safe when it's wet.",
@@ -848,7 +844,7 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
       },
       {
         q: "Should I repair or replace my Cary driveway?",
-        a: "Isolated cracks or surface wear can often be repaired or resurfaced. Widespread cracking, sinking sections or a failing base call for a full replacement. We'll give you a straight answer after we look.",
+        a: "If the slab is solid and only the surface is worn, resurfacing can work. Spreading cracks, sinking sections or a failing base call for a full replacement. We'll give you a straight answer after we look at it.",
       },
     ],
   },
