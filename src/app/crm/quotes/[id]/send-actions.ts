@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 
 import { getSession } from "@/lib/crm/auth";
 import { QUOTE_SECTION_FIELDS } from "@/lib/crm/constants";
-import { sendHeldMessageNow, sendSmsResult } from "@/lib/crm/notify";
+import { isNoTextDay } from "@/lib/crm/clock";
+import { NO_TEXT_DAY_REFUSAL, sendHeldMessageNow, sendSmsResult } from "@/lib/crm/notify";
 import { retryRefusal } from "@/lib/crm/retry-text";
 import {
   addEvent,
@@ -49,6 +50,9 @@ export async function sendHeldTextNow(_prev: ScheduleState, formData: FormData):
         : "That text has already gone out.",
     };
   }
+
+  // The one hold nobody can skip.
+  if (held.role === "customer" && isNoTextDay()) return { ok: false, error: NO_TEXT_DAY_REFUSAL };
 
   const r = await sendHeldMessageNow(held);
   await addEvent(session, id, "message_sent_early", {
@@ -110,7 +114,7 @@ export async function retryFailedText(_prev: ScheduleState, formData: FormData):
   if (!r.ok && !r.held) {
     return { ok: false, error: [r.detail, r.status ? `(HTTP ${r.status})` : ""].filter(Boolean).join(" ").slice(0, 500) };
   }
-  return { ok: true, message: r.held ? `Queued: it goes out ${r.sendAfterLabel ?? "when quiet hours end"}.` : "Sent again." };
+  return { ok: true, message: r.held ? `Queued: it goes out ${r.sendAfterLabel ?? "later"}.` : "Sent again." };
 }
 
 /**

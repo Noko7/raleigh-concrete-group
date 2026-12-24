@@ -5,6 +5,7 @@ import {
   clockLabel,
   hourLabel,
   inQuietHours,
+  isNoTextDay,
   nextSendableAt,
   now,
 } from "@/lib/crm/clock";
@@ -46,7 +47,12 @@ export function ClockCard({ check, queue }: { check: ClockCheck; queue: QueueHea
         <div>
           <dt>Customer texts</dt>
           <dd>
-            {quiet ? (
+            {isNoTextDay(at) ? (
+              <>
+                <span className="crm-badge crm-badge-warning">Holiday</span> No customer is texted today, for any
+                reason. Anything raised now is queued and sends {clockLabel(nextSendableAt(at), at)}.
+              </>
+            ) : quiet ? (
               <>
                 <span className="crm-badge crm-badge-warning">Quiet hours</span> A text to a customer is queued now and
                 sends {clockLabel(nextSendableAt(at), at)}. The exception is the receipt for a quote request, which goes
@@ -58,7 +64,8 @@ export function ClockCard({ check, queue }: { check: ClockCheck; queue: QueueHea
                 {hourLabel(QUIET_FROM_HOUR)}. Between {hourLabel(QUIET_FROM_HOUR)} and {hourLabel(QUIET_UNTIL_HOUR)} they
                 are held and delivered the next morning.
               </>
-            )}
+            )}{" "}
+            Nothing at all goes to a customer on Christmas Eve, Christmas or New Year&apos;s Day.
           </dd>
         </div>
         <div>

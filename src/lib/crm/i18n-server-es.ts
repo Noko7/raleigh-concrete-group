@@ -118,6 +118,8 @@ export const SERVER_ES: Record<string, string> = {
   "Job moved.": "Trabajo cambiado.",
 
   // Held texts
+  "Customers aren't texted on Christmas Eve, Christmas or New Year's Day. This text stays queued and goes out after.":
+    "No enviamos mensajes a clientes en Nochebuena, Navidad ni Año Nuevo. Este mensaje queda en espera y sale después.",
   "Missing message.": "Falta el mensaje.",
   "That text is no longer in the queue.": "Ese mensaje ya no está en la cola.",
   "That text was cancelled, so there is nothing to send.": "Ese mensaje se canceló, así que no hay nada que enviar.",

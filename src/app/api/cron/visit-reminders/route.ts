@@ -38,7 +38,8 @@ export async function GET(request: Request) {
     if (!q.visit_reminder_sent_at) {
       const res = await notifyVisitReminder(q).catch(() => null);
       await markVisitReminderSent(q.id);
-      touched = true;
+      // Null: held past the visit itself by a no-text day, so there was nothing to send.
+      if (res) touched = true;
       if (res?.ok) customerSent += 1;
     }
 

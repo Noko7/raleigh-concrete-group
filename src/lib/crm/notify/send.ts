@@ -1,6 +1,6 @@
 // Server-only SMS notifications: providers, sending, the held-message queue and recipients. Never import from a client component.
 // Re-exported from ../notify.ts, whose header documents the provider settings.
-import { clockLabel, hourLabel, inQuietHours, nextSendableAt, now, QUIET_FROM_HOUR, QUIET_UNTIL_HOUR } from "../clock";
+import { clockLabel, customerTextsHeld, hourLabel, inQuietHours, isNoTextDay, nextSendableAt, now, QUIET_FROM_HOUR, QUIET_UNTIL_HOUR } from "../clock";
 import { noEmDash } from "../constants";
 import { getPhoneLines, sendingLine } from "../phone-lines";
 import { ccCopyTo, toE164 } from "../phone";
@@ -139,6 +139,9 @@ async function record(log: SmsLog | undefined, r: SendResult, to: string, body: 
   });
 }
 
+export const NO_TEXT_DAY_REFUSAL =
+  "Customers aren't texted on Christmas Eve, Christmas or New Year's Day. This text stays queued and goes out after.";
+
 // The provider call with no quiet-hours gate. Only sendSmsResult (daytime) and
 // the queue flush may call it. `log` picks the Quo line (phone-lines.ts) at the moment of sending, so a held
 // text goes out from whoever owns the job by then.
@@ -147,6 +150,11 @@ async function deliver(
   message: string,
   log?: { quoteId?: string | null; kind?: string; role?: string },
 ): Promise<SendResult> {
+  // Backstop: both callers already hold these, but midnight can pass between their check and this call.
+  // `unsent` puts a queued row back rather than spending it.
+  if (log?.role === "customer" && isNoTextDay()) {
+    return { ok: false, provider: SMS_PROVIDER, to, unsent: true, detail: NO_TEXT_DAY_REFUSAL };
+  }
   if (SMS_PROVIDER === "quo" || SMS_PROVIDER === "openphone") {
     const line = await sendingLine(log);
     const r = await sendQuo(to, message, line);
@@ -199,6 +207,8 @@ export async function sendSmsResult(toRaw: string, messageRaw: string, log?: Sms
  *
  * `force` is only for a customer text answering something they just did (the
  * quote-request receipt, notifyCustomerReceived). Nothing unsolicited.
+ * It beats quiet hours, never a no-text day (clock.ts): on Christmas Eve,
+ * Christmas and New Year's Day every customer text waits.
  */
 async function sendOne(
   toRaw: string,
@@ -239,7 +249,8 @@ async function sendOne(
 
   // One queue, two reasons: quiet hours (customers only) and spacing (anyone).
   // The later wins, so spacing can never push a customer text out at 11pm.
-  const quietHold = !opts?.force && log?.role === "customer" && inQuietHours();
+  const holiday = isNoTextDay();
+  const quietHold = log?.role === "customer" && (holiday || (!opts?.force && inQuietHours()));
   const delayMinutes = Math.max(0, Math.trunc(opts?.delayMinutes ?? 0));
   if (quietHold || delayMinutes > 0) {
     const quietDue = quietHold ? nextSendableAt() : null;
@@ -248,7 +259,9 @@ async function sendOne(
       quietDue && spacedDue ? (spacedDue.getTime() > quietDue.getTime() ? spacedDue : quietDue) : (quietDue ?? spacedDue!);
     const label = clockLabel(due);
     const detail = quietDue
-      ? `Quiet hours (${hourLabel(QUIET_FROM_HOUR)} to ${hourLabel(QUIET_UNTIL_HOUR)}). Held, and goes out ${label}.`
+      ? holiday
+        ? `No customer texts today (holiday). Held, and goes out ${label}.`
+        : `Quiet hours (${hourLabel(QUIET_FROM_HOUR)} to ${hourLabel(QUIET_UNTIL_HOUR)}). Held, and goes out ${label}.`
       : `Spaced out so this run doesn't send several at once. Goes out ${label}.`;
     const queued = await logMessage({
       quote_id: log?.quoteId ?? null,
@@ -362,14 +375,15 @@ export type FlushResult = {
  * flushes still text each person once.
  */
 export async function flushHeldMessages(limit = 25, budgetMs = 8000): Promise<FlushResult> {
-  // Quiet hours apply to customers only, so checked per row; spaced crew
-  // texts go out any hour.
-  const quiet = inQuietHours();
+  // Quiet hours and no-text days apply to customers only; spaced crew texts go
+  // out any time. Held customer rows are left out of the read too, or two days
+  // of them would fill the batch and the crew's would never be reached.
+  const quiet = customerTextsHeld();
 
   const startedAt = now().getTime();
   let due: QuoteMessage[];
   try {
-    due = await listDueMessages(now().toISOString(), limit);
+    due = await listDueMessages(now().toISOString(), limit, quiet);
   } catch (e) {
     // Returned, not thrown: crons report it in their response, and a send that
     // flushes on its way past mustn't fail because of it.
@@ -380,13 +394,8 @@ export async function flushHeldMessages(limit = 25, budgetMs = 8000): Promise<Fl
   let sent = 0;
   let failed = 0;
 
-  let waiting = 0;
   for (const m of due) {
     if (now().getTime() - startedAt > budgetMs) break;
-    if (quiet && m.role === "customer") {
-      waiting += 1;
-      continue;
-    }
     if (!m.to_phone || !m.body) {
       // Terminal, so spend it straight to the cap; retrying an empty row can't help.
       await finishMessage(
@@ -422,13 +431,13 @@ export async function flushHeldMessages(limit = 25, budgetMs = 8000): Promise<Fl
     due: due.length,
     sent,
     failed,
-    ...(waiting > 0 ? { skipped: `${waiting} customer text(s) still waiting on quiet hours` } : {}),
+    ...(quiet ? { skipped: "customer texts are held for now (quiet hours or a no-text day)" } : {}),
   };
 }
 
 /**
  * Send one queued text now, ahead of its hour. Quiet hours are a default a
- * person can override, e.g. correcting a price at 6:30am before the customer
+ * person can override (a no-text day isn't), e.g. correcting a price at 6:30am before the customer
  * approves the wrong one.
  *
  * Built from the drain's claim/deliver/finish, so racing a cron still sends
@@ -437,6 +446,10 @@ export async function flushHeldMessages(limit = 25, budgetMs = 8000): Promise<Fl
 export async function sendHeldMessageNow(m: QuoteMessage): Promise<SendResult> {
   if (!m.to_phone || !m.body) {
     return { ok: false, provider: SMS_PROVIDER, detail: "There is no number or message on this row to send." };
+  }
+  // Before the claim, so the row keeps its place and its time.
+  if (m.role === "customer" && isNoTextDay()) {
+    return { ok: false, provider: SMS_PROVIDER, to: m.to_phone, unsent: true, detail: NO_TEXT_DAY_REFUSAL };
   }
   if (!(await claimMessage(m.id, now().toISOString()))) {
     return {
