@@ -50,12 +50,12 @@ export const pageFeatures: Record<string, PageFeature> = {
     kind: "gallery",
     heading: "Stamped Concrete Colors & Patterns",
     lead: "Every stamped job gets the pattern and colors you pick, matched to your house.",
-    // Not here: the star-inlay driveway (already this page's hero photo) and the tan "back porch", which may be
-    // natural flagstone rather than stamped concrete; the owner to confirm before it goes back in.
+    // Not here: the star-inlay driveway, already this page's hero photo.
     photos: [
       { src: "/images/decorative_stampted_back_patio.png", caption: "Gray squared-stone patio with a dark border" },
       { src: "/images/stamped_patio.png", caption: "Dark gray flagstone-look patio" },
       { src: "/images/stampted_patio_2.png", caption: "Round patio in a fan pattern" },
+      { src: "/images/decorative_stamped_back_porch.png", caption: "Tan flagstone-look back patio" },
     ],
   },
 

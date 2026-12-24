@@ -10,6 +10,7 @@ import { SiteHeader } from "@/components/site-header";
 import { breadcrumbSchema, faqSchema, serviceSchema } from "@/lib/seo";
 import {
   coreServices,
+  isCityServicePair,
   galleryImages,
   getLocationFaqs,
   links,
@@ -123,15 +124,20 @@ export function LocationPage({ locationKey }: LocationPageProps) {
         <section className="mx-auto w-full max-w-6xl px-4 pb-14 md:px-8">
           <h2 className="mb-6 font-headline text-4xl text-ivory">Concrete Services in {location.city}</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {coreServices.map((service) => (
-              <ServiceCard
-                key={service.slug}
-                href={`/${location.key}/${service.slug}`}
-                title={`${service.name} in ${location.city}`}
-                blurb={service.blurb}
-                featured
-              />
-            ))}
+            {/* A service with its own page in this city links there; the rest link to the service page, not to a
+                retired /<city>/<slug> URL that only redirects (next.config.ts). */}
+            {coreServices.map((service) => {
+              const hasCityPage = isCityServicePair(location.key, service.slug);
+              return (
+                <ServiceCard
+                  key={service.slug}
+                  href={hasCityPage ? `/${location.key}/${service.slug}` : `/services/${service.slug}`}
+                  title={hasCityPage ? `${service.name} in ${location.city}` : service.name}
+                  blurb={service.blurb}
+                  featured
+                />
+              );
+            })}
           </div>
         </section>
 
