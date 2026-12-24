@@ -323,6 +323,7 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
     case "payment_requested":
       return "Payment instructions texted to the customer";
     case "pay_link_sent":
+      if (m.held_until) return `Card payment link queued for ${String(m.to ?? "the customer")} (${heldWhy(e)}, goes out ${heldWhen(m.held_until)})`;
       return m.delivered
         ? `Card payment link texted to ${String(m.to ?? "the customer")}`
         : `Card payment link FAILED to send${m.error ? ` - ${String(m.error)}` : ""}`;

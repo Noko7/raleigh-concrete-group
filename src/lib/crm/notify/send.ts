@@ -262,7 +262,7 @@ async function sendOne(
     const label = clockLabel(due);
     const detail = quietDue
       ? holiday
-        ? `Holiday downtime. Held, and goes out ${label}.`
+        ? `Holiday hours. Held, and goes out ${label}.`
         : `Quiet hours (${hourLabel(QUIET_FROM_HOUR)} to ${hourLabel(QUIET_UNTIL_HOUR)}). Held, and goes out ${label}.`
       : `Spaced out so this run doesn't send several at once. Goes out ${label}.`;
     const queued = await logMessage({

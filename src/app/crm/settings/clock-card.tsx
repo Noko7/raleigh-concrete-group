@@ -3,6 +3,7 @@ import {
   QUIET_FROM_HOUR,
   QUIET_UNTIL_HOUR,
   clockLabel,
+  holdReason,
   hourLabel,
   inQuietHours,
   isNoTextDay,
@@ -49,8 +50,14 @@ export function ClockCard({ check, queue }: { check: ClockCheck; queue: QueueHea
           <dd>
             {isNoTextDay(at) ? (
               <>
-                <span className="crm-badge crm-badge-warning">Holiday downtime</span> No customer is texted today, for any
+                <span className="crm-badge crm-badge-warning">Holiday hours</span> No customer is texted today, for any
                 reason. Anything raised now is queued and sends {clockLabel(nextSendableAt(at), at)}.
+              </>
+            ) : holdReason(at) === "holiday" ? (
+              <>
+                <span className="crm-badge crm-badge-warning">Holiday hours</span> Tomorrow is a holiday, so a text to a
+                customer is queued now and sends {clockLabel(nextSendableAt(at), at)}. Until midnight, the receipt for a
+                quote request still goes out at once.
               </>
             ) : quiet ? (
               <>
