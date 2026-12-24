@@ -146,6 +146,9 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
     // Quotes went from 10 to 30 days; the unanswered ones were moved to match (migration 20261030221241).
     case "expiry_extended":
       return `Quote now good through ${expiryDay(m.to)} (quotes are good for ${String(m.ttl_days ?? 30)} days)`;
+    // By hand, on one job. A type of its own: the undo for that migration reads and deletes expiry_extended.
+    case "quote_extended":
+      return `Quote extended: was good through ${expiryDay(m.from)}, now ${expiryDay(m.to)}`;
     case "assigned":
       return m.to ? `Assigned to ${names.get(String(m.to)) ?? "a contractor"}` : "Unassigned";
     case "amount_changed":

@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { requireSession } from "@/lib/crm/auth";
 import { approvalCreditCents, firstNameOf, boughtLines, changeStartLines, QUOTE_TTL_DAYS, requestedVisitOf, visitDateOf } from "@/lib/crm/constants";
-import { BUSINESS_TZ, todayYmd } from "@/lib/crm/clock";
+import { BUSINESS_TZ, prettyYmd, todayYmd } from "@/lib/crm/clock";
 import { depositDueNowCents, toCents } from "@/lib/crm/fees";
 import { SITE_ORIGIN } from "@/lib/crm/env";
 import { dict, fill, isLocale } from "@/lib/crm/i18n";
@@ -12,6 +12,7 @@ import { eventActor, eventText, quoteSends } from "@/lib/crm/events";
 import { signMediaPath } from "@/lib/crm/media-token";
 import { correctableReason, jobLedger, payeeState } from "@/lib/crm/payments";
 import { agreementHeadline, docsLine, shownStatus } from "@/lib/crm/documents";
+import { expiryYmd, extendRefusal } from "@/lib/crm/quote-expiry";
 import { listReceiptsForJob } from "@/lib/crm/receipts";
 import { listCrewViews } from "@/lib/crm/crew-views";
 import { usd } from "@/lib/crm/fees";
@@ -30,6 +31,7 @@ import { CopyField } from "../../copy-field";
 import { PhotoGrid } from "../../photo-grid";
 import { PhotoUpload } from "../../photo-upload";
 import { AcceptOffline } from "./accept-offline";
+import { ExtendQuote } from "./extend-quote";
 import { ChangeOrder } from "./change-order";
 import { CompleteCard } from "./complete-card";
 import { MessageLog } from "./message-log";
@@ -200,7 +202,7 @@ export default async function QuoteDetail({ params }: { params: Promise<{ id: st
             // Moved by the expiry sweep (or lost by hand after it ran out): sending again is the way back.
             tone: "lost",
             title: "Quote expired",
-            body: `${firstName} didn't answer within ${QUOTE_TTL_DAYS} days of the last send, so it moved to Lost. Send it again to give them a fresh ${QUOTE_TTL_DAYS} days.`,
+            body: `${firstName} didn't answer${quote.quote_expires_at ? ` by ${prettyYmd(expiryYmd(quote.quote_expires_at))}` : ""}, so it moved to Lost. Send it again to give them a fresh ${QUOTE_TTL_DAYS} days.`,
             href: "#quote",
             cta: "Send it again",
           }
@@ -365,6 +367,12 @@ export default async function QuoteDetail({ params }: { params: Promise<{ id: st
                 minDate={minJobDate}
                 locale={locale}
               />
+            </div>
+          )}
+
+          {isOwner && quote.quote_expires_at && extendRefusal(quote) === null && (
+            <div className="jb-o-step" id="expiration">
+              <ExtendQuote id={quote.id} expiresAt={quote.quote_expires_at} />
             </div>
           )}
 
