@@ -43,10 +43,10 @@ test("anything short of a clear answer counts as needing a reply", async () => {
   }
 });
 
-test("a bare yes or no needs a reply when the question before it couldn't be loaded", async () => {
+test("a bare yes or no needs a reply when there's no question to read it against", async () => {
   const { api, calls } = fakeApi({ text: '{"verdict":"no"}' });
   for (const text of ["No", "nope.", "Yes!", "It didn\u2019t", "Not yet"]) {
-    assert.equal(await triageReply({ stage: "open quote", earlier: null, text }, api), "reply", text);
+    for (const earlier of [null, []]) assert.equal(await triageReply({ stage: "open quote", earlier, text }, api), "reply", text);
   }
   assert.equal(calls.length, 0);
   // Anything fuller, or with the question in hand, is sorted, and the model is told what's missing.

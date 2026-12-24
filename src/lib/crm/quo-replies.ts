@@ -1,6 +1,7 @@
 // Server-only: customers texting back. The rules are in quo-core.ts and what a text asks for in reply-triage.ts;
 // this is the database, the Quo API, the alerts and the owner's 48h reminder. Used by the Quo webhook and both daily
 // crons (which are also its backup).
+import { QUOTE_TTL_DAYS } from "./constants";
 import { SITE_ORIGIN } from "./env";
 import { alertOwner, jobLink, ownerRecipients, sendSms, SMS_PROVIDER } from "./notify";
 import { toE164 } from "./phone";
@@ -81,12 +82,12 @@ async function alertBoth(q: Job, text: string | null): Promise<boolean> {
   return owner || contractor;
 }
 
-const deps = (source: "webhook" | "check", numbers?: string[]): ReplyDeps<Job> => ({
+const deps = (source: "webhook" | "check"): ReplyDeps<Job> => ({
   openQuotes: () => rows<Job>(`${JOBS}&order=quote_sent_at.desc.nullslast&limit=1000`),
   triage: async (q, reply) =>
     triageReply({
       stage: q.status === "quoted" ? "open quote" : "booked job",
-      earlier: reply.text ? await earlierTexts(q, reply, numbers) : null,
+      earlier: reply.text ? await earlierTexts(q, reply) : null,
       text: reply.text,
     }),
   recorded: async (messageId) => {
@@ -180,17 +181,16 @@ async function conversation<T>(what: "messages" | "calls", q: { phone: string; c
   return (await Promise.all(pairs.map((p) => listSince<T>(what, p.line.id, p.phone, sinceIso)))).flat();
 }
 
-const EARLIER_DAYS = 7;
+// A quote's whole life, so the follow-up a late "No" answers is in it.
+const EARLIER_DAYS = QUOTE_TTL_DAYS;
 const EARLIER_TEXTS = 6;
 
 /** The last few texts before this one, so "yes" can be read against its question. null when it couldn't be loaded. */
-async function earlierTexts(q: Job, reply: Reply, ourNumbers?: string[]): Promise<TriageInput["earlier"]> {
+async function earlierTexts(q: Job, reply: Reply): Promise<TriageInput["earlier"]> {
   if (!usesQuo()) return null;
   const before = Date.parse(reply.at ?? new Date().toISOString());
   const look = async () => {
-    const all = await quoLines()();
-    const used = ourNumbers ? all.filter((l) => ourNumbers.includes(l.number)) : all;
-    const texts = await conversation<QuoMessage>("messages", q, used.length ? used : all, new Date(before - EARLIER_DAYS * 86_400_000).toISOString());
+    const texts = await conversation<QuoMessage>("messages", q, await quoLines()(), new Date(before - EARLIER_DAYS * 86_400_000).toISOString());
     return texts
       .map((m) => ({ id: m.id, at: Date.parse(String(m.createdAt)), text: typeof m.text === "string" ? m.text : "", from: m.direction === "incoming" ? ("customer" as const) : ("us" as const) }))
       .filter((m) => m.id !== reply.id && m.at <= before && m.text)
@@ -224,7 +224,6 @@ export async function handleQuoMessage(m: {
   from: string | null;
   text: string | null;
   at: string | null;
-  to?: string[];
 }): Promise<ReplyOutcome> {
   let { from, text } = m;
   if (!from) {
@@ -232,7 +231,7 @@ export async function handleQuoMessage(m: {
     from = typeof data.from === "string" ? data.from : "";
     text ??= typeof data.text === "string" && data.text ? data.text : null;
   }
-  return handleIncoming(from, { id: m.id, text, at: m.at }, deps("webhook", m.to?.length ? m.to : undefined));
+  return handleIncoming(from, { id: m.id, text, at: m.at }, deps("webhook"));
 }
 
 /** Record a text the cron found. True when it means no follow-up. */

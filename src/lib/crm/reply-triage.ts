@@ -13,7 +13,7 @@ const MAX_CHARS = 1500;
 
 const SYSTEM = `You sort text messages for Raleigh Concrete Group, a concrete contractor. A customer has just texted. Decide whether a person at the company needs to get back to them.
 
-The input is JSON: "stage" is "open quote" (they have a price and haven't decided) or "booked job" (they said yes). "earlier" is the recent conversation, oldest first, or null if it couldn't be loaded. "text" is the new message to sort.
+The input is JSON: "stage" is "open quote" (they have a price and haven't decided) or "booked job" (they said yes). "earlier" is the recent conversation, oldest first, or null or empty if there is none to show. "text" is the new message to sort.
 
 Answer with one verdict:
 - "reply": a person should call or text them, or do something. Any question, request, problem, complaint, change, scheduling or price talk, request for a call, or information we have to act on.
@@ -24,7 +24,7 @@ Rules:
 - If a message does two things, the one needing a person wins. "No thanks, but could you do just the walkway?" is "reply".
 - Read it against "earlier". "Yes" or "Tuesday works" answering a person's question about a date, a price or going ahead is "reply", because someone has to act on it. "Yes, got it" answering whether the quote came through is "none".
 - We ask "Did the quote come through okay?" and "Does everything look right?". "No" to either is "reply": something is wrong. We also ask "Did you have any questions about the quote?". "No" to that is "none", and "Yes" is "reply".
-- If "earlier" is null and the message only makes sense as an answer to something, it is "reply".
+- If "earlier" is null or empty and the message only makes sense as an answer to something, it is "reply".
 - Saying they want to go ahead is "reply".
 - On a booked job, wanting to cancel or postpone is "reply".
 - When unsure, answer "reply".
@@ -39,7 +39,7 @@ const SCHEMA = {
 
 export type TriageInput = {
   stage: "open quote" | "booked job";
-  /** null: it couldn't be loaded, so a bare "No" can't be read. */
+  /** null: it couldn't be loaded. Then, as when it's empty, a bare "No" can't be read. */
   earlier: { from: "customer" | "us"; text: string }[] | null;
   text: string | null;
 };
@@ -54,7 +54,7 @@ export async function triageReply(input: TriageInput, api?: MessagesClient): Pro
   // A photo with no words: someone has to look at it.
   if (!input.text?.trim()) return "reply";
   // Not left to the model: "No" could be "no, it never came through".
-  if (!input.earlier && BARE_ANSWER.test(input.text.trim().replace(/\u2019/g, "'"))) return "reply";
+  if (!input.earlier?.length && BARE_ANSWER.test(input.text.trim().replace(/\u2019/g, "'"))) return "reply";
   if (!api && !process.env.ANTHROPIC_API_KEY) {
     console.error("[reply-triage] ANTHROPIC_API_KEY is not set, so every text alerts");
     return "reply";

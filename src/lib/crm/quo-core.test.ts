@@ -86,12 +86,12 @@ const payload = (resource: object, context: object, type = "message.received") =
 test("payload: the sender is data.context.senderIdentifier", () => {
   assert.deepEqual(
     parseQuoEvent(payload({ id: "AC1", direction: "incoming", text: "Hi", media: [] }, { senderIdentifier: JOSH, recipientIdentifiers: ["+19195550199"] })),
-    { kind: "message", id: "AC1", from: JOSH, text: "Hi", at: null, to: ["+19195550199"] },
+    { kind: "message", id: "AC1", from: JOSH, text: "Hi", at: null },
   );
 });
 
 test("payload: no usable sender leaves it to be looked up; a photo has no text", () => {
-  assert.deepEqual(parseQuoEvent(payload({ id: "AC1", text: "", at: null }, { senderIdentifier: "user@internal" })), { kind: "message", id: "AC1", from: null, text: null, at: null, to: [] });
+  assert.deepEqual(parseQuoEvent(payload({ id: "AC1", text: "", at: null }, { senderIdentifier: "user@internal" })), { kind: "message", id: "AC1", from: null, text: null, at: null });
 });
 
 test("payload: other events are ignored, and one with no message id is malformed", () => {

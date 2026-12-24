@@ -68,7 +68,7 @@ export type ParsedQuoEvent =
   // A message.received without a message id: not the documented shape, so refuse it where Quo's delivery log shows it.
   | { kind: "malformed" }
   // `from` is null when the webhook didn't carry a usable number: look the message up by its id.
-  | { kind: "message"; id: string; from: string | null; text: string | null; at: string | null; to: string[] };
+  | { kind: "message"; id: string; from: string | null; text: string | null; at: string | null };
 
 /**
  * message.received: the message is data.resource (id, text, direction) and the sender is
@@ -83,15 +83,12 @@ export function parseQuoEvent(raw: unknown): ParsedQuoEvent {
   const id = str(resource.id);
   if (!id) return { kind: "malformed" };
   const context = obj(data.context);
-  const to = Array.isArray(context.recipientIdentifiers) ? context.recipientIdentifiers : [];
   return {
     kind: "message",
     id,
     from: toE164(str(context.senderIdentifier) ?? ""),
     text: str(resource.text),
     at: isoTime(resource.createdAt),
-    // Which of our numbers they texted.
-    to: to.map((n) => toE164(str(n) ?? "")).filter((n): n is string => Boolean(n)),
   };
 }
 
