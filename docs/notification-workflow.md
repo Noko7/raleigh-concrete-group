@@ -261,7 +261,8 @@ to its raw key rather than rendering blank.
 
 ### What drains the held-text queue
 
-A text held by quiet hours (a customer, 7pm-8am) or by spacing (anyone, a few
+A text held by quiet hours (a customer, 7pm-8am), by a no-text day (a customer,
+Christmas Eve, Christmas and New Year's Day) or by spacing (anyone, a few
 minutes) is a row in `quote_messages` with a `send_after` on it. Nothing in a
 serverless app sits around waiting for 8am, so the row leaves on the next thing
 that happens to drain the queue:
@@ -316,7 +317,8 @@ visibly in Settings until somebody fixes it. The decision lives in
 
 Any queued text can be sent immediately, by the owner from the job page's
 **Texts sent** log or by the assigned contractor from **Waiting to send** on
-their own `/job/<token>` page. It overrides quiet hours, deliberately.
+their own `/job/<token>` page. It overrides quiet hours, deliberately. It does not
+override Christmas Eve, Christmas or New Year's Day, when no customer is texted.
 
 The rule is a courtesy and the person whose money is on the other end of it has
 to be able to step over it: a contractor correcting a price at 6:30am is racing

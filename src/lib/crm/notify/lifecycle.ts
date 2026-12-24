@@ -107,7 +107,7 @@ export async function notifyCustomerReceived(q: QuoteInfo): Promise<void> {
         ]);
   // Forced through quiet hours: it's a receipt for a form submitted seconds ago.
   // Holding it reads as the form failing (resubmits, calls to competitors).
-  // The office alert for the same lead does wait.
+  // The office alert for the same lead does wait. On a no-text day this waits too.
   await sendSms(q.phone, msg, { quoteId: q.id, kind: "received", role: "customer" }, { force: true }).catch(() => {});
 }
 
@@ -322,7 +322,7 @@ export async function notifyQuoteSent(
             ...block("Sent by:", by),
             ...block("Customer:", q.name),
             ...block(revised ? "New amount:" : "Amount:", usd(q.quote_amount)),
-            `We don't text customers between 7pm and 8am, so theirs goes out ${when}.`,
+            `We don't text customers between 7pm and 8am, or on Christmas Eve, Christmas or New Year's Day, so theirs goes out ${when}.`,
             "Nothing to do. The quote link is already live if it can't wait.",
           ])
         : text([

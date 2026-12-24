@@ -1,6 +1,7 @@
 // Server-only SMS notifications: cron reminders and follow-ups. Never import from a client component.
 // Re-exported from ../notify.ts, whose header documents the provider settings.
 import { phoneDisplay } from "@/lib/site-data";
+import { nextSendableAt, todayYmd } from "../clock";
 import { type SendResult, toE164, sendSmsResult, sendSms, ownerRecipients, alertOwner } from "./send";
 import {
   BUSINESS,
@@ -125,13 +126,18 @@ export async function notifyStaleLeads(
 // ── 13. Quote visit, night before: customer + contractor ───────────────────
 // notifyReminder covers booked work days; visits get one reminder, the night
 // before, since a visit is an hour, not a crew and a truck.
-export async function notifyVisitReminder(q: QuoteInfo): Promise<SendResult> {
+// On a no-text day it waits until 8am on the next day customers are texted: by then the visit may be that same day,
+// or over, in which case nothing is sent and this returns null.
+export async function notifyVisitReminder(q: QuoteInfo): Promise<SendResult | null> {
+  const arrives = todayYmd(nextSendableAt());
+  if (q.visit_date && q.visit_date < arrives) return null;
+  const day = q.visit_date === arrives ? "today" : "tomorrow";
   const when = `${prettyDay(q.visit_date)}${q.visit_time ? ` at ${q.visit_time}` : ""}`;
   return sendSmsResult(
     q.phone,
     text([
       `Hi ${firstName(q.name)},`,
-      `this is ${BUSINESS}. Just a reminder - we'll be out tomorrow for your free quote visit:`,
+      `this is ${BUSINESS}. Just a reminder - we'll be out ${day} for your free quote visit:`,
       "",
       when,
       "",

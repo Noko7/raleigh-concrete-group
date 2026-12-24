@@ -1,4 +1,4 @@
-import { clockLabel } from "@/lib/crm/clock";
+import { clockLabel, isNoTextDay } from "@/lib/crm/clock";
 import { dict, fill, type Locale } from "@/lib/crm/i18n";
 import { isHeld, type QuoteMessage } from "@/lib/crm/queries";
 
@@ -21,11 +21,13 @@ export function JobHeldTexts({
   if (held.length === 0) return null;
 
   const t = dict(locale).heldText;
+  // No Send now on a customer text on those days: the server refuses it.
+  const noTextDay = isNoTextDay();
 
   return (
     <section className="js-card jh-card">
       <h2 className="js-title">{t.title}</h2>
-      <p className="js-lead">{t.lead}</p>
+      <p className="js-lead">{noTextDay ? t.leadHoliday : t.lead}</p>
 
       <ul className="jh-list">
         {held.map((m) => (
@@ -36,7 +38,9 @@ export function JobHeldTexts({
               })}
             </span>
             {m.body && <p className="jh-body">{m.body}</p>}
-            <SendHeldNow quoteId={quoteId} messageId={m.id} quiet={quiet} locale={locale} />
+            {!(noTextDay && m.role === "customer") && (
+              <SendHeldNow quoteId={quoteId} messageId={m.id} quiet={quiet} locale={locale} />
+            )}
           </li>
         ))}
       </ul>
