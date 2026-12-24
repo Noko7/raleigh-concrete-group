@@ -252,21 +252,21 @@ export const services: Service[] = [
   },
   {
     slug: "concrete-repair-resurfacing",
-    name: "Concrete Repair & Resurfacing",
-    navLabel: "Repair & Resurfacing",
+    name: "Concrete Driveway Repair",
+    navLabel: "Driveway Repair",
     group: "concrete",
     metaTitle: "Concrete Driveway Repair Raleigh NC | Repair or Replace?",
     metaDescription:
       "Cracked or sinking driveway in Raleigh? Patches rarely last over a failed base. See when full replacement is the real fix, then get a free written quote.",
     h1: "Concrete Driveway Repair in Raleigh, NC",
     blurb:
-      "Cracked, sinking or worn concrete in Raleigh, and a straight answer on whether it can be saved or needs replacing.",
+      "Cracked, sinking or crumbling driveway in Raleigh? A straight answer on what failed, and a replacement built to last.",
     intro:
-      "Most cracked driveways are past patching. Cracks and sunken sections usually mean the base underneath has failed, and filler on top doesn't fix that. We'll tell you straight whether your slab can be resurfaced or needs to come out, and when it does, we tear it out, fix the base and re-pour.",
+      "Most cracked driveways are past patching. Cracks and sunken sections usually mean the base underneath has failed, and filler on top doesn't fix that. We'll show you what failed and why, then tear the old slab out, fix the base and drainage, and re-pour.",
     bullets: [
-      "Honest repair-or-replace assessment",
-      "Resurfacing for worn but solid slabs",
-      "Full tear-out and re-pour when the base has failed",
+      "Straight answer on what failed and why",
+      "Full tear-out and haul-off",
+      "Base and drainage fixed before the new pour",
       "Free quote",
     ],
     image: "/images/after_cracked_concrete_driveway.png",
@@ -387,20 +387,20 @@ export const services: Service[] = [
   },
   {
     slug: "commercial-concrete-repair-resurfacing",
-    name: "Commercial Concrete Repair & Resurfacing",
+    name: "Commercial Concrete Repair",
     navLabel: "Commercial Repair",
     group: "concrete",
-    metaTitle: "Commercial Concrete Repair Raleigh NC | Resurfacing",
+    metaTitle: "Commercial Concrete Repair Raleigh NC | Cracks & Patching",
     metaDescription:
-      "Commercial crack repair, patching and resurfacing in Raleigh that extends slab life without a full replacement. Fast response for property managers.",
+      "Commercial concrete crack repair and patching in Raleigh that extends slab life without a full replacement. Fast response for property managers.",
     h1: "Commercial Concrete Repair in Raleigh, NC",
     blurb:
-      "Commercial crack repair, patching and resurfacing to extend slab life without full replacement.",
+      "Commercial crack repair and patching to extend slab life without full replacement.",
     intro:
-      "Not every commercial slab needs to be replaced. We repair cracks, patch damaged sections and resurface worn concrete so your property stays safe, presentable and functional.",
+      "Not every commercial slab needs to be replaced. We repair cracks and patch damaged sections so your property stays safe, presentable and functional.",
     bullets: [
       "Crack and joint stabilization",
-      "Targeted patching and resurfacing",
+      "Targeted patching of damaged sections",
       "Cost-effective life-extension options",
       "Fast commercial response",
     ],
@@ -577,7 +577,7 @@ const serviceFaqMap: Record<string, FaqItem[]> = {
     },
     {
       q: "Should I repair or replace my concrete driveway?",
-      a: "If the slab is solid and level and only the surface is worn, resurfacing can work. Cracks that keep growing, sinking sections or crumbling edges mean the base has failed, and a full tear-out and re-pour on a new base is the fix that lasts. We'll tell you honestly which one your driveway needs.",
+      a: "Once you see cracks that keep growing, sinking sections or crumbling edges, the base under the slab has failed, and a full tear-out and re-pour on a new base is the fix that lasts. We'll look at it and show you what failed.",
     },
     {
       q: "How thick should a concrete driveway be?",
@@ -658,12 +658,8 @@ const serviceFaqMap: Record<string, FaqItem[]> = {
   ],
   "concrete-repair-resurfacing": [
     {
-      q: "When is concrete repair worth it instead of replacement?",
-      a: "When the slab is solid and level and only the surface is worn or flaking, resurfacing restores the look for less than a full replacement. Once the base has failed or sections are sinking, replacement is the better long-term call. We'll give you a straight answer after we look at it.",
-    },
-    {
       q: "Can a cracked concrete driveway be repaired?",
-      a: "It depends on why it cracked. Cracks that keep widening, or sections that have sunk or heaved, mean the base underneath has failed, and crack filler won't hold for long. That's why we usually recommend replacing the driveway on a properly prepared base. If the slab is solid and only the surface is worn, resurfacing can work.",
+      a: "Not for long, in most cases. Cracks that keep widening, or sections that have sunk or heaved, mean the base underneath has failed, and filler or a patch on top won't hold. That's why we replace the driveway on a properly prepared base, and we'll show you what failed so you know why.",
     },
     {
       q: "Is it cheaper to repair or replace a concrete driveway?",
@@ -844,7 +840,7 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
       },
       {
         q: "Should I repair or replace my Cary driveway?",
-        a: "If the slab is solid and only the surface is worn, resurfacing can work. Spreading cracks, sinking sections or a failing base call for a full replacement. We'll give you a straight answer after we look at it.",
+        a: "Spreading cracks, sinking sections or a failing base call for a full replacement; a patch over a failed base doesn't last. We'll give you a straight answer after we look at it.",
       },
     ],
   },
@@ -1260,7 +1256,7 @@ export const residentialNav: NavLink[] = [
   { label: "Retaining Walls", slug: "retaining-walls" },
   { label: "Steps, Stoops & Landings", slug: "steps-stoops-landings" },
   { label: "Slabs & Flatwork", slug: "concrete-slabs-flatwork" },
-  { label: "Repair & Resurfacing", slug: "concrete-repair-resurfacing" },
+  { label: "Driveway Repair", slug: "concrete-repair-resurfacing" },
 ];
 
 export const commercialNav: NavLink[] = [
@@ -1268,7 +1264,7 @@ export const commercialNav: NavLink[] = [
   { label: "Sidewalks & Walkways", slug: "commercial-sidewalks-walkways" },
   { label: "Parking & Approach Slabs", slug: "commercial-parking-approach-slabs" },
   { label: "Removal & Replacement", slug: "commercial-concrete-removal-replacement" },
-  { label: "Repair & Resurfacing", slug: "commercial-concrete-repair-resurfacing" },
+  { label: "Repair", slug: "commercial-concrete-repair-resurfacing" },
 ];
 export const commercialServiceSlugs = new Set(commercialNav.map((item) => item.slug));
 
@@ -1333,10 +1329,6 @@ export const galleryImages: GalleryImage[] = [
   { src: "/images/driveway_close_up_detailed_8k.png", alt: "Broom-finished concrete driveway close-up" },
 ];
 
-// Our supplier's stamp pattern guide (photos of finished jobs, each labelled with its pattern and colors), on Sika's
-// own site. Sika serves it to open in the browser, not download. If Sika moves it, the link is on their
-// Patterns & Textures page: usa.sika.com/en/construction/concrete/decorative-concrete/patterns-textures.html
-export const stampPatternGuideUrl = "https://usa.sika.com/dam/dms/us01/l/sikastamp-pattern-selection-guide.pdf";
 
 export const links = {
   call: phoneHref,

@@ -61,28 +61,20 @@ export const pageFeatures: Record<string, PageFeature> = {
 
   "/services/concrete-repair-resurfacing": {
     kind: "table",
-    heading: "Repair or Replace Your Driveway?",
-    lead: "If a driveway has cracked apart, sunk or heaved, the base under it has failed, and replacement is the fix that lasts.",
-    columns: ["What you see", "The fix", "Why"],
+    heading: "Can a Cracked Driveway Be Repaired?",
+    lead: "Rarely for long: cracks, sinking and crumbling mean the base under the slab has failed, and replacement is the fix that lasts.",
+    columns: ["What you see", "What it means"],
     rows: [
       [
-        "A worn, flaking or pitted surface on a solid, level slab",
-        "Resurfacing",
-        "The slab underneath is sound, so a bonded overlay can give it a new top surface.",
-      ],
-      [
         "Cracks that have widened, spread or split the slab into pieces",
-        "Replacement",
-        "Spreading cracks mean the base has moved. Filler treats the symptom, and the cracks open back up.",
+        "The base underneath has moved. Filler treats the symptom, and the cracks open back up.",
       ],
       [
         "Sunken, heaved or tilted sections",
-        "Replacement",
-        "The base under that section has settled or washed out. The slab comes out, the base and drainage get fixed, and it's re-poured.",
+        "The base under that section has settled or washed out, so a patch on top has nothing solid to sit on.",
       ],
       [
         "Crumbling edges, standing water or an old, thin slab",
-        "Replacement",
         "Older driveways were often poured thin over poor base. A new reinforced slab on a compacted base outlasts any patch.",
       ],
     ],
