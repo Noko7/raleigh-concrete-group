@@ -541,7 +541,7 @@ export const es: Dict = {
     nowTotal: "Total acordado",
     proposed: "Si lo aprueba",
     textFailed: "El mensaje a {to} NO se envió, así que no tiene enlace para contestar. Llámale.",
-    textHeld: "Horario de descanso - su mensaje sale {when}.",
+    textHeld: "Ahora no enviamos mensajes a clientes - su mensaje sale {when}.",
   },
   contractorJob: {
     title: "Detalles del trabajo",
@@ -673,7 +673,7 @@ export const es: Dict = {
     quoteResume: "Terminar la cotización",
     quoteDraftLead: "Ya empezaste esta. Sigue donde la dejaste y luego envíala.",
     quoteOk: "Cotización enviada al cliente por mensaje.",
-    quoteQueued: "Se guardó. Su mensaje ya está programado ({when}). No enviamos mensajes a clientes entre las 7pm y las 8am.",
+    quoteQueued: "Se guardó. Su mensaje ya está programado ({when}). No enviamos mensajes a clientes entre las 7pm y las 8am, ni en Nochebuena, Navidad o Año Nuevo.",
     quoteFailed: "Se guardó, pero el mensaje no se envió. Llama a la oficina.",
     finishTitle: "Marcar el trabajo como terminado",
     finishLead: "Cuando el trabajo esté terminado en el sitio, márcalo y le agradecemos al cliente.",
@@ -699,6 +699,7 @@ export const es: Dict = {
   heldText: {
     title: "Pendientes de enviar",
     lead: "Estos mensajes ya están escritos y en cola. Salen solos, o puede enviar uno ahora.",
+    leadHoliday: "Estos mensajes están escritos y en espera. No enviamos mensajes a clientes en Nochebuena, Navidad ni Año Nuevo, así que los suyos salen después.",
     send: "Enviar ahora",
     sending: "Enviando…",
     sent: "Enviado. Salió ahora en vez de esperar.",

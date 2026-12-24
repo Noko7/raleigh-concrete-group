@@ -8,6 +8,10 @@ export const BUSINESS_TZ = "America/New_York";
 export const QUIET_FROM_HOUR = 19;
 export const QUIET_UNTIL_HOUR = 8;
 
+// Raleigh days (MM-DD, every year) when no customer is texted at all, whatever the reason: Christmas Eve,
+// Christmas and New Year's Day. Unlike quiet hours nothing overrides these, not even a person pressing Send now.
+const NO_TEXT_DAYS: ReadonlySet<string> = new Set(["12-24", "12-25", "01-01"]);
+
 /**
  * The only place the app reads the current instant (one thing to check, see checkClockDrift, and to fake
  * in tests). The Vercel host clock is accurate to well under a second; the finest distinction drawn is a
@@ -78,13 +82,42 @@ export function inQuietHours(at: Date = now()): boolean {
   return h >= QUIET_FROM_HOUR || h < QUIET_UNTIL_HOUR;
 }
 
-/** Now if inside business hours, else 8am (this morning or tomorrow). */
+/** Christmas Eve, Christmas or New Year's Day in Raleigh: no customer texts, no exceptions. */
+export function isNoTextDay(at: Date = now()): boolean {
+  return NO_TEXT_DAYS.has(todayYmd(at).slice(5));
+}
+
+/** Whether a customer text has to wait: quiet hours, or a day we don't text customers. */
+export function customerTextsHeld(at: Date = now()): boolean {
+  return inQuietHours(at) || isNoTextDay(at);
+}
+
+/** Now if customers may be texted, else 8am on the next day they may be. */
 export function nextSendableAt(at: Date = now()): Date {
-  if (!inQuietHours(at)) return at;
+  if (!customerTextsHeld(at)) return at;
   const { y, mo, d, h } = partsIn(at);
-  // Before 8am is still the same Raleigh date; after 7pm rolls to the next.
-  const day = h < QUIET_UNTIL_HOUR ? { y, mo, d } : dayAfter(y, mo, d);
+  // Before 8am is still the same Raleigh date; later (after 7pm, or during a no-text day) rolls to the next.
+  let day = h < QUIET_UNTIL_HOUR ? { y, mo, d } : dayAfter(y, mo, d);
+  while (NO_TEXT_DAYS.has(`${pad(day.mo)}-${pad(day.d)}`)) day = dayAfter(day.y, day.mo, day.d);
   return instantAt(day.y, day.mo, day.d, QUIET_UNTIL_HOUR, 0);
+}
+
+/** The last second of a Raleigh day. */
+export function endOfDay(ymd: string): Date {
+  const [y, mo, d] = ymd.split("-").map(Number);
+  const next = dayAfter(y, mo, d);
+  return new Date(instantAt(next.y, next.mo, next.d, 0, 0).getTime() - 1000);
+}
+
+/** "2027-01-07" -> "Thu, Jan 7, 2027". The same on the server and on any phone. */
+export function prettyYmd(ymd: string): string {
+  return new Date(`${ymd}T00:00:00Z`).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 function dayAfter(y: number, mo: number, d: number): { y: number; mo: number; d: number } {

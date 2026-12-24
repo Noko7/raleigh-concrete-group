@@ -146,6 +146,9 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
     // Quotes went from 10 to 30 days; the unanswered ones were moved to match (migration 20261030221241).
     case "expiry_extended":
       return `Quote now good through ${expiryDay(m.to)} (quotes are good for ${String(m.ttl_days ?? 30)} days)`;
+    // By hand, on one job. A type of its own: the undo for that migration reads and deletes expiry_extended.
+    case "quote_extended":
+      return `Quote extended: was good through ${expiryDay(m.from)}, now ${expiryDay(m.to)}`;
     case "assigned":
       return m.to ? `Assigned to ${names.get(String(m.to)) ?? "a contractor"}` : "Unassigned";
     case "amount_changed":
@@ -170,7 +173,7 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
     case "quote_delivery":
       // Held for quiet hours is not a failure; it resolves itself at 8am.
       if (m.delivered) return `Quote link texted to ${String(m.to ?? "the customer")}`;
-      if (m.held_until) return `Quote link queued for ${String(m.to ?? "the customer")} (quiet hours, goes out ${heldWhen(m.held_until)})`;
+      if (m.held_until) return `Quote link queued for ${String(m.to ?? "the customer")} (held, goes out ${heldWhen(m.held_until)})`;
       return `Quote text FAILED to ${String(m.to ?? "the customer")}${m.error ? ` - ${String(m.error)}` : ""}`;
     case "customer_viewed":
       return "Customer opened their quote";
@@ -237,7 +240,7 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
     }
     case "change_delivery":
       if (m.delivered) return `Change request texted to ${String(m.to ?? "the customer")}`;
-      if (m.held_until) return `Change request queued for ${String(m.to ?? "the customer")} (quiet hours, goes out ${heldWhen(m.held_until)})`;
+      if (m.held_until) return `Change request queued for ${String(m.to ?? "the customer")} (held, goes out ${heldWhen(m.held_until)})`;
       return `Change request text FAILED to ${String(m.to ?? "the customer")}${m.error ? ` - ${String(m.error)}` : ""}`;
     case "change_accepted": {
       const money = (v: unknown) => dollars(v as number) ?? "no price";
@@ -312,7 +315,7 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
       return "Second number removed";
     case "custom_message_sent":
       if (m.delivered) return "Custom text sent to the customer";
-      if (m.held_until) return `Custom text queued (quiet hours, goes out ${heldWhen(m.held_until)})`;
+      if (m.held_until) return `Custom text queued (held, goes out ${heldWhen(m.held_until)})`;
       return "Custom text FAILED to send";
     case "payment_requested":
       return "Payment instructions texted to the customer";
@@ -365,7 +368,7 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
       }`;
     case "message_retried":
       return `Failed text retried${m.kind ? ` (${messageLabel(String(m.kind))})` : ""}${
-        m.held ? ", held until quiet hours end" : m.delivered === false ? ", and it failed again" : ""
+        m.held ? ", held to go out later" : m.delivered === false ? ", and it failed again" : ""
       }`;
     case "message_cancelled":
       return `Queued text cancelled before it sent${m.kind ? ` (${messageLabel(String(m.kind))})` : ""}`;

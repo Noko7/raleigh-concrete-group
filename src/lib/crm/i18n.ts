@@ -591,7 +591,7 @@ const en = {
     nowTotal: "Agreed total",
     proposed: "If they approve",
     textFailed: "The text to {to} did NOT go out, so they have no link to answer. Give them a call.",
-    textHeld: "Quiet hours - their text goes out {when}.",
+    textHeld: "We're not texting customers right now - their text goes out {when}.",
   },
   contractorJob: {
     title: "Job Details",
@@ -733,7 +733,7 @@ const en = {
     quoteDraftLead: "You started this one. Pick up where you left off, then send it.",
     quoteOk: "Quote texted to the customer.",
     // Held by quiet hours: neither a failure nor a delivery, so it has its own wording.
-    quoteQueued: "Saved. Their text is scheduled for {when} - we don't text customers between 7pm and 8am.",
+    quoteQueued: "Saved. Their text is scheduled for {when} - we don't text customers between 7pm and 8am, or on Christmas Eve, Christmas or New Year's Day.",
     quoteFailed: "Saved, but the text didn't send. Call the office.",
     finishTitle: "Mark the job done",
     finishLead: "Once the work is finished on site, mark it done and we'll thank the customer.",
@@ -761,6 +761,7 @@ const en = {
   heldText: {
     title: "Waiting to send",
     lead: "These texts are written and queued. They go out on their own, or you can send one now.",
+    leadHoliday: "These texts are written and queued. Customers aren't texted on Christmas Eve, Christmas or New Year's Day, so theirs go out after.",
     send: "Send now",
     sending: "Sending…",
     sent: "Sent. It has gone out now rather than waiting.",

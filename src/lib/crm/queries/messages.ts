@@ -129,9 +129,10 @@ export async function logMessage(row: {
 // Texts raised 7pm-8am wait here with a send_after. notify.ts's flush lists
 // what's due, claims one, then records the outcome.
 
-export async function listDueMessages(nowIso: string, limit = 25): Promise<QuoteMessage[]> {
+export async function listDueMessages(nowIso: string, limit = 25, exceptCustomers = false): Promise<QuoteMessage[]> {
   const res = await pgAdmin(
     `quote_messages?sent_at=is.null&cancelled_at=is.null&send_after=lte.${encodeURIComponent(nowIso)}` +
+      (exceptCustomers ? "&role=neq.customer" : "") +
       `&select=*&order=send_after.asc&limit=${limit}`,
   );
   // Throws rather than returning []: an unreadable queue must not look empty,

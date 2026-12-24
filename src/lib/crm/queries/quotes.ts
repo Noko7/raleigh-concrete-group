@@ -122,6 +122,29 @@ export async function updateQuote(session: Session, id: string, patch: Partial<Q
   return (await updateQuoteResult(session, id, patch)).quote;
 }
 
+/**
+ * Moves one quote's expiration, only if it is still the open, unanswered quote with the date that was checked:
+ * the customer may answer, or the 5-minute sweep may expire it, in between. `unmatched` is that case.
+ */
+export async function extendQuoteExpiry(
+  session: Session,
+  id: string,
+  from: string,
+  to: string,
+): Promise<{ ok: true } | { ok: false; unmatched: boolean }> {
+  const res = await pgUser(
+    `quote_requests?id=eq.${encodeURIComponent(id)}&status=eq.quoted&customer_response=is.null&archived_at=is.null` +
+      `&quote_sent_at=not.is.null&quote_expires_at=eq.${encodeURIComponent(from)}&select=id`,
+    session.accessToken,
+    { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ quote_expires_at: to }) },
+  );
+  if (!res.ok) {
+    console.error("[extendQuoteExpiry] failed", { id, status: res.status, body: await res.text().catch(() => "") });
+    return { ok: false, unmatched: false };
+  }
+  return ((await res.json()) as unknown[]).length > 0 ? { ok: true } : { ok: false, unmatched: true };
+}
+
 // A lead staff log themselves (a phone-in). Runs as the user (RLS); tokens come
 // from column defaults. Returns why it failed: RLS and a check constraint need
 // different fixes.
@@ -165,12 +188,13 @@ export async function insertQuoteResult(
   return { quote: rows[0] };
 }
 
+/** True when the event was stored; most callers ignore it. */
 export async function addEvent(
   session: Session,
   quoteId: string,
   type: string,
   meta?: Record<string, unknown>,
-): Promise<void> {
+): Promise<boolean> {
   const init = {
     method: "POST",
     headers: { Prefer: "return=minimal" },
@@ -181,8 +205,9 @@ export async function addEvent(
   // history row is written by the server, for a job still assigned to them.
   if (!res.ok && session.staff.role !== "owner" && /^[0-9a-fA-F-]{36}$/.test(quoteId)) {
     const own = await pgAdmin(`quote_requests?id=eq.${quoteId}&assigned_to=eq.${session.staff.id}&select=id&limit=1`);
-    if (own.ok && ((await own.json()) as unknown[]).length > 0) await pgAdmin("quote_events", init);
+    if (own.ok && ((await own.json()) as unknown[]).length > 0) return (await pgAdmin("quote_events", init)).ok;
   }
+  return res.ok;
 }
 
 export async function listEvents(session: Session, quoteId: string): Promise<QuoteEvent[]> {

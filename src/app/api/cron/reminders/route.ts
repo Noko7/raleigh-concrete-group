@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { reconcileOutstanding } from "@/lib/crm/agreement-signing";
 import { cronAuthorized } from "@/lib/crm/cron-auth";
-import { ymdInDays } from "@/lib/crm/clock";
+import { nextSendableAt, ymdInDays } from "@/lib/crm/clock";
 import { CREW_REMINDER_DAYS, STALE_LEAD_HOURS } from "@/lib/crm/constants";
 import { purgeConnectorRecords } from "@/lib/mcp/store";
 import {
@@ -122,9 +122,9 @@ export async function GET(request: Request) {
   // 4. 48h no-response quote follow-up.
   let followupSent = 0;
   for (const q of await listUnansweredQuotes(48)) {
-    // Whole days until the link expires, for the text.
+    // Whole days until the link expires, for the text, counted from when it will arrive (a no-text day holds it).
     const daysLeft = q.quote_expires_at
-      ? Math.ceil((new Date(q.quote_expires_at).getTime() - Date.now()) / (24 * 60 * 60 * 1000))
+      ? Math.ceil((new Date(q.quote_expires_at).getTime() - nextSendableAt().getTime()) / (24 * 60 * 60 * 1000))
       : null;
     const res = await notifyQuoteFollowup(q, daysLeft).catch(() => null);
     await markQuoteFollowupSent(q.id);

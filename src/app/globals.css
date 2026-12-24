@@ -1619,6 +1619,13 @@ textarea.qm-input { min-height: 0; resize: vertical; }
 .jb-next-body { margin: 0.25rem 0 0; color: var(--crm-muted); font-size: 0.95rem; max-width: 60ch; }
 .jb-next-btn { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; padding-left: 1.4rem; padding-right: 1.4rem; }
 
+/* Extend quote: the choices, then the current and new dates side by side. */
+.xq-choices { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.85rem; }
+.xq-choices .crm-btn { min-height: 44px; }
+.xq-dates { display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; margin: 0 0 0.6rem; }
+.xq-dates dt { font-size: 0.8rem; font-weight: 700; color: var(--crm-muted); }
+.xq-dates dd { margin: 0; }
+
 .jb-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1.1rem; align-items: start; }
 .jb-main, .jb-side { min-width: 0; }
 .jb-main > [id] { scroll-margin-top: 5rem; }

@@ -4,6 +4,7 @@ import path from "node:path";
 import { dollars, firstNameOf, isChoice, packageLetter, QUOTE_SECTION_FIELDS, QUOTE_SECTION_LABELS, DECLINE_CREDIT } from "@/lib/crm/constants";
 import { SITE_ORIGIN } from "@/lib/crm/env";
 import { buildQuotePdf, type QuotePdfLine } from "@/lib/crm/quote-pdf";
+import { expiryYmd } from "@/lib/crm/quote-expiry";
 import type { Quote, QuoteOption, QuotePackage } from "@/lib/crm/types";
 import { businessName, phoneDisplay } from "@/lib/site-data";
 
@@ -104,7 +105,7 @@ export async function quotePdfResponse({
       address: address || null,
       service: quote.service,
       issuedOn: prettyDate(quote.quote_sent_at ?? new Date().toISOString()),
-      goodThrough: goodThrough && !accepted && quote.quote_expires_at ? prettyDate(quote.quote_expires_at) : null,
+      goodThrough: goodThrough && !accepted && quote.quote_expires_at ? prettyDate(expiryYmd(quote.quote_expires_at)) : null,
       sections,
       packages,
       lines,

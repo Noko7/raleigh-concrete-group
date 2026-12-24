@@ -7,6 +7,7 @@ import { approvalCreditCents, firstNameOf, DECLINE_CREDIT, dollars, QUOTE_SECTIO
 import { depositDueNowCents, toCents, usd } from "@/lib/crm/fees";
 import { jobLedger, payeeState } from "@/lib/crm/payments";
 import { getQuoteByToken, getWorkHours, isOpenAgain, isQuoteExpired, listQuoteOptionsAdmin, listQuotePackagesAdmin } from "@/lib/crm/queries";
+import { expiryYmd } from "@/lib/crm/quote-expiry";
 import { businessName, testimonials } from "@/lib/site-data";
 import { ChangeReview } from "./change-review";
 import { QuoteActions } from "./quote-actions";
@@ -357,13 +358,13 @@ export default async function CustomerQuotePage({
                 <span className="cq-price-value">{amount}</span>
                 {/* Under the price, which the deadline is about. Only once sent. */}
                 {quote.quote_expires_at && (
-                  <span className="cq-expiry">Good through {prettyDate(quote.quote_expires_at.slice(0, 10))}</span>
+                  <span className="cq-expiry">Good through {prettyDate(expiryYmd(quote.quote_expires_at))}</span>
                 )}
               </div>
             )}
             {(itemised || offersChoice) && quote.quote_expires_at && (
               <p className="cq-expiry cq-expiry-line">
-                Good through {prettyDate(quote.quote_expires_at.slice(0, 10))}
+                Good through {prettyDate(expiryYmd(quote.quote_expires_at))}
               </p>
             )}
           </>

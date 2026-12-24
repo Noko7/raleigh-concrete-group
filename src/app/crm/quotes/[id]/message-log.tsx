@@ -1,4 +1,4 @@
-import { BUSINESS_TZ, clockLabel, inQuietHours } from "@/lib/crm/clock";
+import { BUSINESS_TZ, clockLabel, inQuietHours, isNoTextDay } from "@/lib/crm/clock";
 import { messageLabel, roleLabel } from "@/lib/crm/messages";
 import { isCancellable, isCancelled, isHeld, type QuoteMessage } from "@/lib/crm/queries";
 
@@ -22,6 +22,8 @@ function fmt(iso: string) {
 export function MessageLog({ messages, isOwner }: { messages: QuoteMessage[]; isOwner: boolean }) {
   // Whether a manual send now means texting someone at 6am. One clock for the whole list.
   const quiet = inQuietHours();
+  // No Send now on a customer text then: the server refuses it.
+  const noTextDay = isNoTextDay();
   // A held text is neither sent nor failed. Quiet hours only hold CUSTOMER texts; anything else queued was
   // spread out by a cron run. Same badge, different sentence.
   const held = messages.filter(isHeld);
@@ -48,7 +50,7 @@ export function MessageLog({ messages, isOwner }: { messages: QuoteMessage[]; is
               ? `${failed} of ${messages.length} did not send. "Accepted" means your provider took it; carrier delivery is a separate step we aren't told about.`
               : `${messages.length} sent. "Accepted" means your provider took it; carrier delivery is a separate step we aren't told about.`}
             {heldForMorning.length > 0 &&
-              ` ${heldForMorning.length} ${heldForMorning.length === 1 ? "text is" : "texts are"} waiting for the morning: nothing goes out to a customer between 7pm and 8am.`}
+              ` ${heldForMorning.length} ${heldForMorning.length === 1 ? "text is" : "texts are"} waiting: nothing goes out to a customer between 7pm and 8am, or on Christmas Eve, Christmas or New Year's Day.`}
             {spaced > 0 &&
               ` ${spaced} ${spaced === 1 ? "text is" : "texts are"} queued a few minutes apart, so the crew get them one at a time rather than all at once.`}
           </p>
@@ -104,7 +106,9 @@ export function MessageLog({ messages, isOwner }: { messages: QuoteMessage[]; is
                   was claimed. Cancel hides once the hour arrives: a cancel landing just after a send would mark a
                   delivered text cancelled.
                 */}
-                {isHeld(m) && m.quote_id && <SendHeldNow quoteId={m.quote_id} messageId={m.id} quiet={quiet} />}
+                {isHeld(m) && m.quote_id && !(noTextDay && m.role === "customer") && (
+                  <SendHeldNow quoteId={m.quote_id} messageId={m.id} quiet={quiet} />
+                )}
 
                 {isCancellable(m) && m.quote_id && (
                   <CancelHeldText
