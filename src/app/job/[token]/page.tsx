@@ -8,6 +8,8 @@ import { approvalCreditCents, firstNameOf, boughtLines, changeStartLines, dollar
 import { BUSINESS_TZ, inQuietHours, todayYmd } from "@/lib/crm/clock";
 import { depositDueNowCents, toCents, usd } from "@/lib/crm/fees";
 import { crewEventText, quoteSends } from "@/lib/crm/events";
+import { pendingReplies } from "@/lib/crm/quo-core";
+import { ReplyWaiting } from "@/app/crm/quotes/[id]/reply-waiting";
 import { dict, fill, intlLocale, isLocale } from "@/lib/crm/i18n";
 import { crmBase } from "@/lib/crm/nav";
 import { signMediaPath } from "@/lib/crm/media-token";
@@ -141,6 +143,8 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
     .filter((r): r is { id: string; text: string; at: string } => r.text !== null);
   // Every price this customer has been given, rebuilt from those same events.
   const sends = quoteSends(events, quote.quote_amount);
+  // A text of theirs nobody has answered, while the job is live.
+  const waitingReply = isDone || quote.status === "lost" ? undefined : pendingReplies(events).at(-1);
   // Five fits at a glance; the rest is one tap away.
   const recentActivity = activity.slice(0, 5);
   const earlierActivity = activity.slice(5);
@@ -287,6 +291,10 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
         {/* Above everything: an unsent text is the customer not knowing
             something we think they know. Renders nothing when the queue is empty. */}
         <JobHeldTexts quoteId={quote.id} messages={messages} quiet={inQuietHours()} locale={locale} />
+
+        {waitingReply && (
+          <ReplyWaiting id={quote.id} name={firstNameOf(quote.name, quote.name)} when={fmtStamp(new Date(waitingReply.at).toISOString())} through={new Date(waitingReply.at).toISOString()} locale={locale} />
+        )}
 
         {/* Appointment cards first: time-critical and self-contained. Pricing
             needs the photos and notes, so it's at the bottom. Cards depend on stage. */}

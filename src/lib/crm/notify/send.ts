@@ -131,7 +131,7 @@ async function record(log: SmsLog | undefined, r: SendResult, to: string, body: 
     kind: log.kind,
     role: log.role,
     to_phone: to,
-    body,
+    body: log.logBody ?? body,
     ok: r.ok,
     provider: r.provider,
     status: r.status ?? null,
@@ -553,12 +553,12 @@ export async function ownerRecipientDetails(): Promise<OwnerRecipient[]> {
   return [...byPhone.values()];
 }
 
-// Every active owner gets a copy, minus the acting user(s).
+// Every active owner gets a copy, minus the acting user(s). True when it reached at least one.
 export async function alertOwner(
   message: string,
   excludeRaw?: PhoneExclusion,
   log?: Omit<SmsLog, "role">,
-): Promise<void> {
+): Promise<boolean> {
   const recipients = await ownerRecipients(excludeRaw);
   if (recipients.length === 0) {
     console.error("[sms] alertOwner: no owner recipients (set OWNER_PHONE or an owner's phone in Settings)");
@@ -569,17 +569,18 @@ export async function alertOwner(
         kind: log.kind,
         role: "owner",
         to_phone: null,
-        body: message,
+        body: log.logBody ?? message,
         ok: false,
         provider: SMS_PROVIDER,
         detail: "Not sent: no owner phone is configured. Add one in Settings, or set OWNER_PHONE in Vercel.",
       });
     }
-    return;
+    return false;
   }
-  await Promise.all(
-    recipients.map((p) => sendSms(p, message, log ? { ...log, role: "owner" } : undefined).catch(() => {})),
+  const sent = await Promise.all(
+    recipients.map((p) => sendSms(p, message, log ? { ...log, role: "owner" } : undefined).catch(() => false)),
   );
+  return sent.some(Boolean);
 }
 
 // Settings → Notifications. Reports only whether each secret is present, never

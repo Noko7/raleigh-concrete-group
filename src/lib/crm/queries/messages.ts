@@ -10,7 +10,9 @@ export { MAX_SEND_ATTEMPTS };
 // outage must never fail a submission), and this is the trace next to the job.
 
 // `kind` names the notification; `role` is who it was aimed at.
-export type SmsLog = { quoteId?: string | null; kind: string; role: "customer" | "owner" | "crew" };
+// `logBody` replaces the text in the log, for one holding something the contractor (who can read their jobs' log)
+// shouldn't see. A held text is sent from its log row, so it is only for texts that go straight out.
+export type SmsLog = { quoteId?: string | null; kind: string; role: "customer" | "owner" | "crew"; logBody?: string };
 
 export type QuoteMessage = {
   id: string;

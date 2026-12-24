@@ -4,7 +4,7 @@
 // Never returned, whatever the tool: the customer and crew link tokens (public_token, job_token), photo storage
 // paths, calendar ids, Stripe ids, fee ledgers. Links inside sent texts are masked (redactLinks).
 import { STATUS_LABELS } from "@/lib/crm/constants";
-import { eventText } from "@/lib/crm/events";
+import { eventActor, eventText } from "@/lib/crm/events";
 import { pgAdmin } from "@/lib/crm/rest";
 import type { QuoteEvent } from "@/lib/crm/types";
 
@@ -194,7 +194,7 @@ const getJobHistory: ToolDef = {
       customer: job.name,
       events: events.map((e) => ({
         at: e.created_at,
-        by: e.actor ? (names.get(e.actor) ?? "A teammate") : e.type.startsWith("customer_") ? "Customer" : "Automatic",
+        by: eventActor(e, names),
         what: redactLinks(eventText(e, names)),
         type: e.type,
       })),

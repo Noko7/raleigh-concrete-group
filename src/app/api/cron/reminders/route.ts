@@ -2,14 +2,13 @@ import { NextResponse } from "next/server";
 
 import { reconcileOutstanding } from "@/lib/crm/agreement-signing";
 import { cronAuthorized } from "@/lib/crm/cron-auth";
-import { nextSendableAt, ymdInDays } from "@/lib/crm/clock";
+import { ymdInDays } from "@/lib/crm/clock";
 import { CREW_REMINDER_DAYS, STALE_LEAD_HOURS } from "@/lib/crm/constants";
 import { purgeConnectorRecords } from "@/lib/mcp/store";
 import {
   REMINDER_SPACING_MINUTES,
   flushHeldMessages,
   notifyCrewReminder,
-  notifyQuoteFollowup,
   notifyReminder,
   notifyStaleLeads,
   spacer,
@@ -21,12 +20,12 @@ import {
   listBookedForReminder,
   listJobsOn,
   listStaleLeads,
-  listUnansweredQuotes,
   markCrewReminded,
-  markQuoteFollowupSent,
   markReminderSent,
   markStaleLeadReminded,
 } from "@/lib/crm/queries";
+import { remindUnanswered } from "@/lib/crm/quo-replies";
+import { sendQuoteFollowups } from "@/lib/crm/quote-followups";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +34,9 @@ export const dynamic = "force-dynamic";
 //   1. Ask the customer to confirm a job ~2 days out.
 //   2. Remind the crew 3 days out, the day before and the morning of; soonest first, 15 min apart per person.
 //   3. Nudge contractor (+owner) about leads unquoted/unvisited for STALE_LEAD_HOURS, one digest each.
-//   4. Follow up a sent quote unanswered after 48h.
+//   4. Follow up a sent quote: 12h after it was opened, or 48h after sending if it never was (quote-followups.ts).
+//   5. Remind the owner about customers' texts nobody has answered in 48h.
+// 4 and 5 also run in the evening cron.
 // Hobby plan allows one run a day, so thresholds can be overshot by ~24h. Night-before visit reminders are
 // /api/cron/visit-reminders.
 // Why 13:00: this run is the floor under the quiet-hours queue, so earlier is better, but 12:00 UTC is
@@ -119,18 +120,11 @@ export async function GET(request: Request) {
     await addAdminEvent(q.id, "stale_lead_reminded", { assigned_to: q.assigned_to, of: stale.length });
   }
 
-  // 4. 48h no-response quote follow-up.
-  let followupSent = 0;
-  for (const q of await listUnansweredQuotes(48)) {
-    // Whole days until the link expires, for the text, counted from when it will arrive (a no-text day holds it).
-    const daysLeft = q.quote_expires_at
-      ? Math.ceil((new Date(q.quote_expires_at).getTime() - nextSendableAt().getTime()) / (24 * 60 * 60 * 1000))
-      : null;
-    const res = await notifyQuoteFollowup(q, daysLeft).catch(() => null);
-    await markQuoteFollowupSent(q.id);
-    await addAdminEvent(q.id, "quote_followup_sent", { quote_amount: q.quote_amount });
-    if (res?.ok) followupSent += 1;
-  }
+  // 4. One follow-up per quote request, never after the customer has answered by text.
+  const followups = await sendQuoteFollowups();
+
+  // 5. Customers who needed an answer 48 hours ago and got none: the owner is reminded once.
+  const unanswered = await remindUnanswered();
 
   // Agreements whose DocuSeal webhook never arrived (a texted signing link, an owner alert) catch up here too. Last, so a
   // slow DocuSeal never holds up the reminders.
@@ -150,7 +144,9 @@ export async function GET(request: Request) {
     crewQueued,
     spacingMinutes: REMINDER_SPACING_MINUTES,
     staleSent,
-    followupSent,
+    // `deferred` in either: Quo or the database didn't answer, so nothing was sent; tried again next run.
+    followups,
+    unanswered,
     connectorPurged,
   });
 }

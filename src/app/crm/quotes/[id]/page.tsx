@@ -9,6 +9,8 @@ import { SITE_ORIGIN } from "@/lib/crm/env";
 import { dict, fill, isLocale } from "@/lib/crm/i18n";
 import { crmBase } from "@/lib/crm/nav";
 import { eventActor, eventText, quoteSends } from "@/lib/crm/events";
+import { pendingReplies } from "@/lib/crm/quo-core";
+import { ReplyWaiting } from "./reply-waiting";
 import { signMediaPath } from "@/lib/crm/media-token";
 import { correctableReason, jobLedger, payeeState } from "@/lib/crm/payments";
 import { agreementHeadline, docsLine, shownStatus } from "@/lib/crm/documents";
@@ -264,6 +266,9 @@ export default async function QuoteDetail({ params }: { params: Promise<{ id: st
                       cta: "Write the quote",
                     };
 
+  // A text of theirs nobody has answered, while the job is live.
+  const waitingReply = ["completed", "paid", "lost"].includes(quote.status) ? undefined : pendingReplies(events).at(-1);
+
   const phoneDigits = quote.phone.replace(/[^0-9+]/g, "");
   const photoCount = internalUrls.length + beforeUrls.length + afterUrls.length;
 
@@ -314,6 +319,10 @@ export default async function QuoteDetail({ params }: { params: Promise<{ id: st
             </li>
           ))}
         </ol>
+      )}
+
+      {waitingReply && (
+        <ReplyWaiting id={quote.id} name={firstName} when={fmt(new Date(waitingReply.at).toISOString())} through={new Date(waitingReply.at).toISOString()} locale={locale} office />
       )}
 
       {/* ── What to do about it ── */}

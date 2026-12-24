@@ -128,7 +128,7 @@ export function crewEventText(e: QuoteEvent, t: Dict): string | null {
 
 export function eventActor(e: QuoteEvent, names: Map<string, string>): string {
   if (e.actor) return names.get(e.actor) ?? "A teammate";
-  if (e.type.startsWith("customer_")) return "Customer";
+  if (e.type.startsWith("customer_") && e.type !== "customer_reply_handled") return "Customer";
   return "Automatic";
 }
 
@@ -274,6 +274,19 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
       return `Quote visit cancelled${m.from ? ` (was ${String(m.from)}${m.from_time ? ` ${String(m.from_time)}` : ""})` : ""}${m.notified ? ", customer texted" : ""}`;
     case "booking_cancelled":
       return `Work day released${m.from ? ` (was ${String(m.from)}${m.from_time ? ` ${String(m.from_time)}` : ""})` : ""}${m.notified ? ", customer texted" : ""}`;
+    // Never what they said: contractors can read events.
+    case "customer_replied":
+      return m.verdict === "no"
+        ? "Customer texted that they're not going ahead (no follow-up)"
+        : m.verdict === "none"
+          ? "Customer texted back (nothing needed)"
+          : "Customer texted back and needs an answer";
+    case "customer_reply_handled":
+      return m.auto ? "Customer's text was answered in Quo" : "Customer's text marked handled";
+    case "reply_reminder_sent":
+      return "Owner reminded: nobody has answered the customer's text";
+    case "quote_followup_sent":
+      return "Follow-up texted to the customer";
     case "customer_declined":
       return "Customer declined the quote";
     case "reminder_sent":

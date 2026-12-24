@@ -8,7 +8,6 @@ import {
   QUOTE_SECTION_LABELS,
   PACKAGE_DESC_MAX,
   PACKAGE_TITLE_MAX,
-  QUOTE_TTL_DAYS,
   MAX_QUOTE_PACKAGES,
   allInTotal,
   isChoice,
@@ -52,6 +51,7 @@ import {
 } from "@/lib/crm/queries";
 import { jobPatchRefusal } from "@/lib/crm/permissions";
 import { parseCcPhone } from "@/lib/crm/phone";
+import { resendStamps } from "@/lib/crm/quote-resend";
 import type { Quote } from "@/lib/crm/types";
 import type { QuoteOptionDraft, QuotePackageDraft } from "@/lib/crm/constants";
 import type { SaveState } from "./types";
@@ -332,15 +332,12 @@ export async function saveQuote(_prev: SaveState, formData: FormData): Promise<S
       patch.status = "quoted";
       events.push({ type: "status_changed", meta: { from: current.status, to: "quoted" } });
     }
-    if (!current.quote_sent_at) patch.quote_sent_at = new Date().toISOString();
-    else if (revising) {
-      // A correction restarts the clock: the 48h follow-up counts from this
-      // text, and an already-nudged lead gets nudged again on the new price.
-      patch.quote_sent_at = new Date().toISOString();
-      patch.quote_followup_sent_at = null;
-    }
+    const stamps = resendStamps();
+    // A correction restarts the 48h wait from this text, but a customer who
+    // already got the follow-up never gets a second one (quote-resend.ts).
+    if (!current.quote_sent_at || revising) patch.quote_sent_at = stamps.quote_sent_at;
     // Re-stamped on every send, so resending is how an expired quote is revived.
-    patch.quote_expires_at = new Date(Date.now() + QUOTE_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+    patch.quote_expires_at = stamps.quote_expires_at;
     events.push(
       revising
         ? { type: "quote_revised", meta: { from: current.quote_amount, to: effectiveAmount } }
@@ -488,7 +485,7 @@ export async function saveQuote(_prev: SaveState, formData: FormData): Promise<S
  *   1. First time only, the flat price becomes Option A.
  *   2. Adds the new option.
  *   3. Re-prices the row off the lead option, as saveQuote does.
- *   4. Re-sends, restamping expiry and clearing the follow-up.
+ *   4. Re-sends, restamping the sent time and expiry. No second follow-up.
  *   5. Logs quote_revised with the added title (shown in Quotes sent).
  *
  * The customer gets notifyQuoteOptionAdded, not the correction text: the
@@ -587,10 +584,8 @@ export async function addQuoteOption(_prev: SaveState, formData: FormData): Prom
   const total = allInTotal(drafts, optionsAsDrafts(existingOptions));
   const patch: Partial<Quote> = {
     quote_amount: total,
-    // Restarts the customer's clock: expiry and 48h nudge count from this text.
-    quote_sent_at: new Date().toISOString(),
-    quote_expires_at: new Date(Date.now() + QUOTE_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString(),
-    quote_followup_sent_at: null,
+    // Expiry, and the 48h wait if the follow-up hasn't gone yet, count from this text.
+    ...resendStamps(),
   };
   if (current.status !== "quoted") patch.status = "quoted";
 

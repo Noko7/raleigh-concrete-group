@@ -1,6 +1,7 @@
 // Server-only SMS notifications: cron reminders and follow-ups. Never import from a client component.
 // Re-exported from ../notify.ts, whose header documents the provider settings.
 import { phoneDisplay } from "@/lib/site-data";
+import { quoteFollowupText } from "../quote-texts";
 import { nextSendableAt, todayYmd } from "../clock";
 import { type SendResult, toE164, sendSmsResult, sendSms, ownerRecipients, alertOwner } from "./send";
 import {
@@ -16,7 +17,6 @@ import {
 } from "./format";
 import {
   jobLink,
-  quoteLink,
   confirmLink,
   crewReminderMessage,
   staleLeadMessage,
@@ -178,29 +178,7 @@ export async function notifyVisitReminderCrew(
   ).catch(() => null);
 }
 
-// ── 14. 48h follow-up: a sent quote nobody has accepted or declined ────────
-// Says the quote is waiting, never the price (see `usd`). The days-left line is
-// what moves people; a decision with no deadline gets postponed.
-export async function notifyQuoteFollowup(q: QuoteInfo, daysLeft?: number | null): Promise<SendResult> {
-  const deadline =
-    daysLeft != null && daysLeft > 0
-      ? daysLeft === 1
-        ? "It expires tomorrow."
-        : `It expires in ${daysLeft} days.`
-      : null;
-
-  return sendSmsResult(
-    q.phone,
-    text([
-      `Hi ${firstName(q.name)},`,
-      "your concrete project is waiting! Accept or decline your quote now:",
-      "",
-      quoteLink(q.public_token ?? ""),
-      "",
-      deadline,
-      "",
-      `Questions? Call or text ${phoneDisplay} any time.`,
-    ]),
-    { quoteId: q.id, kind: "quote_followup", role: "customer" },
-  );
+// ── 14. The follow-up: a sent quote nobody has accepted or declined ────────
+export async function notifyQuoteFollowup(q: QuoteInfo, opened: boolean): Promise<SendResult> {
+  return sendSmsResult(q.phone, quoteFollowupText(BUSINESS, opened), { quoteId: q.id, kind: "quote_followup", role: "customer" });
 }
