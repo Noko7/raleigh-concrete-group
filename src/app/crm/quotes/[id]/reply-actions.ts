@@ -15,7 +15,10 @@ export async function markReplyHandled(_prev: ScheduleState, formData: FormData)
   if (!id) return { ok: false, error: "Missing job id." };
   // RLS: a contractor can load only their own jobs.
   if (!(await getQuote(session, id))) return { ok: false, error: "You don't have access to this job." };
-  if (!(await addEvent(session, id, "customer_reply_handled"))) {
+  // The newest text the page showed; one that arrived since is still waiting.
+  const shown = Date.parse(String(formData.get("through") ?? ""));
+  const through = new Date(Number.isNaN(shown) ? Date.now() : Math.min(shown, Date.now())).toISOString();
+  if (!(await addEvent(session, id, "customer_reply_handled", { through }))) {
     return { ok: false, error: "Could not save. Check your access and try again." };
   }
   revalidatePath(`/crm/quotes/${id}`);

@@ -293,7 +293,7 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
         <JobHeldTexts quoteId={quote.id} messages={messages} quiet={inQuietHours()} locale={locale} />
 
         {waitingReply && (
-          <ReplyWaiting id={quote.id} name={firstNameOf(quote.name, quote.name)} when={fmtStamp(new Date(waitingReply.at).toISOString())} locale={locale} />
+          <ReplyWaiting id={quote.id} name={firstNameOf(quote.name, quote.name)} when={fmtStamp(new Date(waitingReply.at).toISOString())} through={new Date(waitingReply.at).toISOString()} locale={locale} />
         )}
 
         {/* Appointment cards first: time-critical and self-contained. Pricing

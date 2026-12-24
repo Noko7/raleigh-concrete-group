@@ -43,6 +43,18 @@ test("anything short of a clear answer counts as needing a reply", async () => {
   }
 });
 
+test("a bare yes or no needs a reply when the question before it couldn't be loaded", async () => {
+  const { api, calls } = fakeApi({ text: '{"verdict":"no"}' });
+  for (const text of ["No", "nope.", "Yes!", "It didn\u2019t", "Not yet"]) {
+    assert.equal(await triageReply({ stage: "open quote", earlier: null, text }, api), "reply", text);
+  }
+  assert.equal(calls.length, 0);
+  // Anything fuller, or with the question in hand, is sorted, and the model is told what's missing.
+  assert.equal(await triageReply({ stage: "open quote", earlier: null, text: "No thank you" }, api), "no");
+  assert.equal(JSON.parse(calls[0].messages[0].content).earlier, null);
+  assert.equal(await triageReply(input("No"), api), "no");
+});
+
 test("without a key it counts as needing a reply", async () => {
   const saved = process.env.ANTHROPIC_API_KEY;
   delete process.env.ANTHROPIC_API_KEY;

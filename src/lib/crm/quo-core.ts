@@ -199,12 +199,15 @@ export type Reply = { id: string; text: string | null; at: string | null };
 
 export type ReplyDeps<Q> = {
   openQuotes(): Promise<Q[]>;
-  /** Is this message already on any job? */
-  alreadyRecorded(messageId: string): Promise<boolean>;
+  /** How this message was sorted if it's already on any job, else null. */
+  recorded(messageId: string): Promise<Verdict | null>;
   /** What the text asks of us. Never throws: "reply" when it can't tell. */
   triage(q: Q, reply: Reply): Promise<Verdict>;
-  /** Store the event; null when this job already has this message. Throws when it can't be saved. */
-  record(quoteId: string, reply: Reply, verdict: Verdict, silent: boolean): Promise<ReplyEvent | null>;
+  /**
+   * Store the event; null when this job already has this message. `copy`: another job had it first. Throws when it
+   * can't be saved.
+   */
+  record(quoteId: string, reply: Reply, verdict: Verdict, silent: boolean, copy: boolean): Promise<ReplyEvent | null>;
   repliesOn(quoteIds: string[]): Promise<ReplyEvent[]>;
   /** Text the owner and the job's contractor; false when it reached nobody. */
   alert(q: Q, text: string | null): Promise<boolean>;
@@ -218,7 +221,7 @@ export type ReplyOutcome = "no open quote" | "duplicate" | "recorded" | "alerted
 export async function handleIncoming<Q extends OpenQuote>(from: string, reply: Reply, deps: ReplyDeps<Q>): Promise<ReplyOutcome> {
   const matches = matchQuotes(from, await deps.openQuotes());
   if (matches.length === 0) return "no open quote";
-  if (await deps.alreadyRecorded(reply.id)) return "duplicate";
+  if (await deps.recorded(reply.id)) return "duplicate";
   return saveAndAlert(matches[0], reply, matches, deps);
 }
 
@@ -231,9 +234,10 @@ export async function handleFound<Q extends OpenQuote>(
   reply: Reply,
   deps: ReplyDeps<Q>,
 ): Promise<{ outcome: ReplyOutcome; pauses: boolean }> {
-  const seen = await deps.alreadyRecorded(reply.id);
-  const verdict = verdictFor(q, await deps.triage(q, reply));
-  const outcome = await save(q, reply, verdict, seen, [q, ...matchQuotes(q.phone, await deps.openQuotes())], deps);
+  // Sorted once: asking again could answer differently, and hold the follow-up with nobody alerted.
+  const before = await deps.recorded(reply.id);
+  const verdict = verdictFor(q, before ?? (await deps.triage(q, reply)));
+  const outcome = await save(q, reply, verdict, before !== null, [q, ...matchQuotes(q.phone, await deps.openQuotes())], deps);
   return { outcome, pauses: verdict !== "none" };
 }
 
@@ -251,7 +255,7 @@ async function save<Q extends OpenQuote>(
 ): Promise<ReplyOutcome> {
   // Only a text that needs an answer asks for an alert, so "Ok thanks" can't use up the 2 hours before a question.
   const silent = seen || verdict !== "reply";
-  const event = await deps.record(q.id, reply, verdict, silent);
+  const event = await deps.record(q.id, reply, verdict, silent, seen);
   if (!event) return "duplicate";
   if (silent) return "recorded";
   // Saved: nothing below may throw, or a retry would be a duplicate and the alert lost.
@@ -284,8 +288,8 @@ export function incomingSince(messages: readonly QuoMessage[], sinceIso: string,
 /** The part of a quote_events row these rules read. */
 export type StoredEvent = { quote_id: string; type: string; created_at: string; meta?: unknown };
 
-const metaOf = (e: StoredEvent) => obj(e.meta);
-const verdictOf = (e: StoredEvent): Verdict => {
+const metaOf = (e: { meta?: unknown }) => obj(e.meta);
+export const verdictOf = (e: { meta?: unknown }): Verdict => {
   const v = metaOf(e).verdict;
   return v === "no" || v === "none" ? v : "reply";
 };
@@ -323,15 +327,16 @@ const SETTLES: ReadonlySet<string> = new Set(SETTLING_EVENTS);
 /** `at`: when they sent it. `told`: when we stored it and alerted, later if the cron found it. */
 export type PendingReply = { messageId: string | null; at: number; told: number };
 
-/** One job's texts still waiting on an answer, oldest first. */
+/** One job's texts still waiting on an answer, oldest first. A copy waits on the job that had it first. */
 export function pendingReplies(events: readonly StoredEvent[]): PendingReply[] {
   const settled = latest([
-    ...events.filter((e) => SETTLES.has(e.type)).map((e) => Date.parse(e.created_at)),
+    // Handled covers what was on the screen when it was tapped, not a text that came in since.
+    ...events.filter((e) => SETTLES.has(e.type)).map((e) => Date.parse(isoTime(metaOf(e).through) ?? e.created_at)),
     // "Never mind, we went with someone else" takes back the question before it.
     ...events.filter((e) => e.type === "customer_replied" && verdictOf(e) === "no").map(repliedAt),
   ]);
   return events
-    .filter((e) => e.type === "customer_replied" && verdictOf(e) === "reply" && repliedAt(e) > settled)
+    .filter((e) => e.type === "customer_replied" && verdictOf(e) === "reply" && !metaOf(e).copy && repliedAt(e) > settled)
     .map((e) => ({ messageId: str(metaOf(e).message_id), at: repliedAt(e), told: Date.parse(e.created_at) }))
     .sort((a, b) => a.at - b.at);
 }

@@ -322,7 +322,7 @@ export default async function QuoteDetail({ params }: { params: Promise<{ id: st
       )}
 
       {waitingReply && (
-        <ReplyWaiting id={quote.id} name={firstName} when={fmt(new Date(waitingReply.at).toISOString())} locale={locale} office />
+        <ReplyWaiting id={quote.id} name={firstName} when={fmt(new Date(waitingReply.at).toISOString())} through={new Date(waitingReply.at).toISOString()} locale={locale} office />
       )}
 
       {/* ── What to do about it ── */}

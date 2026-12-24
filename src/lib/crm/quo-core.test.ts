@@ -142,7 +142,7 @@ test("matching: the most recently sent quote comes first", () => {
 
 function world(quotes: OpenQuote[]) {
   const w = {
-    events: [] as (ReplyEvent & { quoteId: string; messageId: string })[],
+    events: [] as (ReplyEvent & { quoteId: string; messageId: string; verdict: Verdict; copy: boolean })[],
     alerts: [] as { quoteId: string; text: string | null }[],
     now: Date.parse("2026-11-07T15:00:00Z"),
     verdict: "reply" as Verdict,
@@ -151,13 +151,13 @@ function world(quotes: OpenQuote[]) {
   };
   const deps: ReplyDeps<OpenQuote> = {
     openQuotes: async () => quotes,
-    alreadyRecorded: async (m) => w.events.some((e) => e.messageId === m),
+    recorded: async (m) => w.events.find((e) => e.messageId === m)?.verdict ?? null,
     triage: async () => w.verdict,
-    record: async (quoteId, { id: messageId }, _verdict, silent) => {
+    record: async (quoteId, { id: messageId }, verdict, silent, copy) => {
       if (!w.canSave) throw new Error("HTTP 503");
       const id = replyEventId(quoteId, messageId);
       if (w.events.some((e) => e.id === id)) return null;
-      const e = { id, created_at: new Date(w.now).toISOString(), silent, quoteId, messageId };
+      const e = { id, created_at: new Date(w.now).toISOString(), silent, quoteId, messageId, verdict, copy };
       w.events.push(e);
       return e;
     },
@@ -184,7 +184,7 @@ test("a reply is recorded and alerts once; repeat deliveries do nothing", async 
 test("two deliveries of one message at the same moment still make one event and one alert", async () => {
   const { w, deps } = world([quote()]);
   // Neither sees the other in the read, so only the event's own id stops the second.
-  const racing = { ...deps, alreadyRecorded: async () => false };
+  const racing = { ...deps, recorded: async () => null };
   const got = await Promise.all([1, 2].map(() => handleIncoming(JOSH, { id: "AC1", text: "Hi", at: null }, racing)));
   assert.deepEqual(got.sort(), ["alerted", "duplicate"]);
   assert.equal(w.alerts.length, 1);
@@ -275,6 +275,15 @@ test("a reply the cron finds alerts, unless a webhook already brought it in on a
   assert.deepEqual(await handleFound(b, { id: "A", text: "Hi", at: null }, two.deps), { outcome: "recorded", pauses: true });
   assert.equal(two.w.alerts.length, 1);
   assert.deepEqual(two.w.events.map((e) => e.quoteId), ["job-a", "job-b"]);
+  assert.deepEqual(two.w.events.map((e) => e.copy), [false, true]);
+});
+
+test("a text already sorted keeps its verdict when the cron finds it again", async () => {
+  const { w, deps } = world([quote()]);
+  w.verdict = "none";
+  await handleIncoming(JOSH, { id: "A", text: "Ok thanks", at: null }, deps);
+  w.verdict = "reply";
+  assert.deepEqual(await handleFound(quote(), { id: "A", text: "Ok thanks", at: null }, deps), { outcome: "duplicate", pauses: false });
 });
 
 // ── The alert ───────────────────────────────────────────────────────────────
@@ -360,6 +369,11 @@ test("waiting on an answer: until it's handled, the quote changes or they decide
   // A no after the question takes it back. A reminder doesn't.
   assert.equal(pendingReplies([asked, ev("customer_replied", "2026-11-05T13:00:00Z", { verdict: "no" })]).length, 0);
   assert.equal(pendingReplies([asked, ev(REMINDED, "2026-11-08T13:00:00Z")]).length, 1);
+  // A text that came in after the page loaded isn't cleared by Handled, and a copy waits on its first job only.
+  const handled = ev("customer_reply_handled", "2026-11-05T12:20:00Z", { through: "2026-11-05T12:00:00.000Z" });
+  const later = ev("customer_replied", "2026-11-05T12:10:00Z", { verdict: "reply", message_id: "B" });
+  assert.deepEqual(pendingReplies([asked, later, handled]).map((p) => p.messageId), ["B"]);
+  assert.equal(pendingReplies([ev("customer_replied", "2026-11-05T12:00:00Z", { verdict: "reply", copy: true })]).length, 0);
   // Found late by the cron: counted from when they sent it.
   assert.equal(pendingReplies([ev("customer_replied", "2026-11-09T12:00:00Z", { at: "2026-11-05T12:00:00Z" }), ev("customer_reply_handled", "2026-11-06T12:00:00Z")]).length, 0);
 });

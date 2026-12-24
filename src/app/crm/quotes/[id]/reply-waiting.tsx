@@ -7,7 +7,7 @@ import { markReplyHandled } from "./reply-actions";
 import type { ScheduleState } from "./types";
 
 // A customer's text needs an answer. On the crew's job page and the owner's; gone once it's handled.
-export function ReplyWaiting({ id, name, when, locale, office }: { id: string; name: string; when: string; locale: Locale; office?: boolean }) {
+export function ReplyWaiting({ id, name, when, through, locale, office }: { id: string; name: string; when: string; through: string; locale: Locale; office?: boolean }) {
   const [state, action, pending] = useActionState<ScheduleState, FormData>(markReplyHandled, { ok: false });
   const t = dict(locale).contractorJob;
   return (
@@ -19,6 +19,7 @@ export function ReplyWaiting({ id, name, when, locale, office }: { id: string; n
       </div>
       <form action={action}>
         <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="through" value={through} />
         <button type="submit" className={office ? "crm-btn crm-btn-primary jb-next-btn" : "js-confirm"} disabled={pending}>
           {pending ? t.schedSaving : t.replyHandled}
         </button>

@@ -30,6 +30,7 @@ import {
   type ReplyOutcome,
   type StoredEvent,
   type Verdict,
+  verdictOf,
 } from "./quo-core";
 import { triageReply, type TriageInput } from "./reply-triage";
 import { pgAdmin } from "./rest";
@@ -56,12 +57,13 @@ const JOBS =
   "&select=id,name,phone,cc_phone,job_token,quote_sent_at,status,customer_response,archived_at,assigned_to";
 
 // Never the customer's words: contractors can read events.
-const eventMeta = (source: string, reply: Reply, verdict: Verdict, silent: boolean) => ({
+const eventMeta = (source: string, reply: Reply, verdict: Verdict, silent: boolean, copy = false) => ({
   message_id: reply.id,
   source,
   verdict,
   ...(reply.at ? { at: reply.at } : {}),
   ...(silent ? { silent } : {}),
+  ...(copy ? { copy } : {}),
 });
 
 /** The owner and the contractor on the job. True when it reached either. */
@@ -84,12 +86,16 @@ const deps = (source: "webhook" | "check", numbers?: string[]): ReplyDeps<Job> =
   triage: async (q, reply) =>
     triageReply({
       stage: q.status === "quoted" ? "open quote" : "booked job",
-      earlier: reply.text ? await earlierTexts(q, reply, numbers) : [],
+      earlier: reply.text ? await earlierTexts(q, reply, numbers) : null,
       text: reply.text,
     }),
-  alreadyRecorded: async (messageId) =>
-    (await rows(`quote_events?type=eq.${EVENT}&meta->>message_id=eq.${encodeURIComponent(messageId)}&select=id&limit=1`)).length > 0,
-  record: async (quoteId, reply, verdict, silent) => {
+  recorded: async (messageId) => {
+    const [seen] = await rows<{ meta: unknown }>(
+      `quote_events?type=eq.${EVENT}&meta->>message_id=eq.${encodeURIComponent(messageId)}&select=meta&limit=1`,
+    );
+    return seen ? verdictOf(seen) : null;
+  },
+  record: async (quoteId, reply, verdict, silent, copy) => {
     const saved = await rows<EventRow>("quote_events?on_conflict=id&select=id,created_at,meta", {
       method: "POST",
       headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
@@ -97,7 +103,7 @@ const deps = (source: "webhook" | "check", numbers?: string[]): ReplyDeps<Job> =
         id: replyEventId(quoteId, reply.id),
         quote_id: quoteId,
         type: EVENT,
-        meta: eventMeta(source, reply, verdict, silent),
+        meta: eventMeta(source, reply, verdict, silent, copy),
         actor: null,
       }),
     });
@@ -177,9 +183,9 @@ async function conversation<T>(what: "messages" | "calls", q: { phone: string; c
 const EARLIER_DAYS = 7;
 const EARLIER_TEXTS = 6;
 
-/** The last few texts before this one, so "yes" can be read against its question. A help, not needed: [] on any trouble. */
+/** The last few texts before this one, so "yes" can be read against its question. null when it couldn't be loaded. */
 async function earlierTexts(q: Job, reply: Reply, ourNumbers?: string[]): Promise<TriageInput["earlier"]> {
-  if (!usesQuo()) return [];
+  if (!usesQuo()) return null;
   const before = Date.parse(reply.at ?? new Date().toISOString());
   const look = async () => {
     const all = await quoLines()();
@@ -193,8 +199,8 @@ async function earlierTexts(q: Job, reply: Reply, ourNumbers?: string[]): Promis
       .map(({ from, text }) => ({ from, text }));
   };
   // Quo is waiting on the webhook, so this gets 3 seconds.
-  const slow = new Promise<TriageInput["earlier"]>((done) => setTimeout(() => done([]), 3000));
-  return Promise.race([look().catch(() => []), slow]);
+  const slow = new Promise<TriageInput["earlier"]>((done) => setTimeout(() => done(null), 3000));
+  return Promise.race([look().catch(() => null), slow]);
 }
 
 /**
