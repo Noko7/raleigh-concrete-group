@@ -430,7 +430,7 @@ test("reminder: after 48 hours, once, unless someone got back to them", async ()
 
 type Due = OpenQuote & { quote_followup_sent_at: string | null };
 
-function cron(quotes: Due[], opts: { inQuo?: Reply[]; means?: Verdict; quoDown?: boolean; dbDown?: boolean } = {}) {
+function cron(quotes: Due[], opts: { off?: boolean; inQuo?: Reply[]; means?: Verdict; quoDown?: boolean; dbDown?: boolean } = {}) {
   const replied = new Set<string>();
   const sent: string[] = [];
   const found: Reply[] = [];
@@ -451,6 +451,7 @@ function cron(quotes: Due[], opts: { inQuo?: Reply[]; means?: Verdict; quoDown?:
         if (pauses) replied.add(q.id);
         return pauses;
       },
+      on: !opts.off,
       send: async (q) => {
         sent.push(q.id);
         q.quote_followup_sent_at = "2026-11-03T13:00:00Z";
@@ -470,6 +471,19 @@ test("follow-up: sent once, and a price change doesn't send a second", async () 
   assert.equal(q.quote_sent_at, "2026-11-04T00:00:00.000Z");
   assert.deepEqual(await c.run(), { sent: 0, paused: 0, deferred: 0 });
   assert.equal(c.sent.length, 1);
+});
+
+test("follow-up: paused by the owner, nothing is sent or marked, replies are still found, and it goes once it's back on", async () => {
+  const q = due();
+  const c = cron([q], { off: true });
+  assert.deepEqual(await c.run(), { sent: 0, paused: 0, deferred: 0 });
+  assert.equal(q.quote_followup_sent_at, null);
+  c.opts.off = false;
+  assert.deepEqual(await c.run(), { sent: 1, paused: 0, deferred: 0 });
+  assert.deepEqual(c.sent, [q.id]);
+  const asked = cron([due()], { off: true, inQuo: [{ id: "AC9", text: "Can you do Friday?", at: null }] });
+  assert.deepEqual(await asked.run(), { sent: 0, paused: 1, deferred: 0 });
+  assert.deepEqual(asked.found.map((r) => r.id), ["AC9"]);
 });
 
 test("follow-up: neither resend path in save-actions.ts clears the marker", () => {

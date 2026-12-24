@@ -544,6 +544,11 @@ Quo reports each text by webhook. In case one is missed, the site also asks Quo,
 before sending a follow-up, whether that customer has texted since the quote was sent.
 If Quo doesn't answer, the follow-up waits for the next run.
 
+**Pausing follow-ups.** Settings → **Quote follow-ups** stops the follow-up text until
+you turn it back on. Reply alerts and the 48-hour reminder keep going. When you turn it
+back on, unanswered quotes sent or opened in the last two weeks get their one follow-up at the
+next run.
+
 ---
 
 ## Correcting a payment the crew recorded wrong

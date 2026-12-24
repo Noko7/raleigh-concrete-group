@@ -135,6 +135,18 @@ export async function setOnlineCardPayments(on: boolean): Promise<boolean> {
   return writeAppSettings({ online_card_payments: on });
 }
 
+/**
+ * The automatic follow-up on a sent quote, paused and resumed by the owner in Settings. On unless they paused it.
+ * Throws when the setting can't be read, so a paused follow-up never goes out by accident.
+ */
+export async function quoteFollowupsOn(): Promise<boolean> {
+  return (await readAppSettings()).quote_followups !== false;
+}
+
+export async function setQuoteFollowups(on: boolean): Promise<boolean> {
+  return writeAppSettings({ quote_followups: on });
+}
+
 // ── Routing a lead to the right contractor ──────────────────────────────────
 // A lead goes to the first active contractor whose service_types include its
 // service, else the primary contractor. `service` is free text (the CRM form

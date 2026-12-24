@@ -517,6 +517,8 @@ The two nudges only chase work from the last **14 days** (`REMINDER_MAX_AGE_DAYS
 
 A corrected price or an added option restarts the wait and the expiry, but never `quote_followup_sent_at`: a customer who already got the follow-up doesn't get another. Only retracting the quote starts over. The wording of every quote text is in `src/lib/crm/quote-texts.ts`.
 
+The owner can pause them in Settings → **Quote follow-ups** (`quote_followups` in the `settings` row of `app_integrations`; on unless it's `false`). While paused nothing is sent or marked, but the check for missed replies, the reply alerts and the 48-hour reminder still run. Turned back on, unanswered quotes sent or opened in the last 14 days get theirs at the next run. If the setting can't be read, nothing goes out until the next run.
+
 **When a customer texts back**
 A text from a customer with an open quote (Quoted, unanswered) or a booked job (Approved or Scheduled) is sorted by Claude Haiku 5.5 (`src/lib/crm/reply-triage.ts`, same `ANTHROPIC_API_KEY` as translation) into one of three:
 

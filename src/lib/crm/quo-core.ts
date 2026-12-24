@@ -366,6 +366,8 @@ export type FollowupDeps<Q> = {
   findReplies(q: Q): Promise<Reply[]>;
   /** Record one. True when it means no follow-up. */
   onReply(q: Q, reply: Reply): Promise<boolean>;
+  /** False while the owner has follow-ups paused: replies are still looked for, but nothing is sent or marked. */
+  on: boolean;
   /** Send and mark it. True when it reached them. */
   send(q: Q): Promise<boolean>;
 };
@@ -408,7 +410,7 @@ export async function runFollowups<Q extends { id: string; quote_followup_sent_a
       tally.deferred += 1;
       continue;
     }
-    if (await deps.send(q)) tally.sent += 1;
+    if (deps.on && (await deps.send(q))) tally.sent += 1;
   }
   return tally;
 }

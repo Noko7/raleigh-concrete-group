@@ -7,7 +7,7 @@ import { isLocale } from "@/lib/crm/i18n";
 import { BUSINESS_TZ, now } from "@/lib/crm/clock";
 import { readWorkHours } from "@/lib/crm/constants";
 import { ownerRecipients, sendSmsResult, toE164 } from "@/lib/crm/notify";
-import { listContractors, setOnlineCardPayments, setPrimaryContractorId, updateOwnProfile } from "@/lib/crm/queries";
+import { listContractors, setOnlineCardPayments, setPrimaryContractorId, setQuoteFollowups, updateOwnProfile } from "@/lib/crm/queries";
 import { getPhoneLines, listQuoNumbers, savePhoneLines } from "@/lib/crm/phone-lines";
 import { rateLimit } from "@/lib/rate-limit";
 import type { SaveState, TestSmsState } from "./types";
@@ -146,6 +146,18 @@ export async function saveOnlineCardPayments(_prev: SaveState, formData: FormDat
   revalidatePath("/q", "layout");
   revalidatePath("/pay", "layout");
   revalidatePath("/job", "layout");
+  return { ok: true, saved: true };
+}
+
+/** Pause or resume the automatic follow-up on sent quotes. Owner only. */
+export async function saveQuoteFollowups(_prev: SaveState, formData: FormData): Promise<SaveState> {
+  const session = await getSession();
+  if (!session || session.staff.role !== "owner") return { ok: false, error: "Owners only." };
+  const to = formData.get("quote_followups");
+  if (to !== "on" && to !== "off") return { ok: false, error: "Could not save. Please try again." };
+  if (!(await setQuoteFollowups(to === "on"))) return { ok: false, error: "Could not save. Please try again." };
+  console.info("[settings] quote follow-ups", to, "by", session.staff.id);
+  revalidatePath("/crm/settings");
   return { ok: true, saved: true };
 }
 
