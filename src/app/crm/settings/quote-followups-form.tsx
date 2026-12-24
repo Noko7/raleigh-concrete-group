@@ -28,7 +28,7 @@ export function QuoteFollowupsForm({ on }: { on: boolean | null }) {
 
           {state.error && <p className="crm-auth-error">{state.error}</p>}
 
-          <button type="submit" className={on ? "crm-btn" : "crm-btn crm-btn-primary"} disabled={pending}>
+          <button type="submit" className={on ? "crm-btn crm-btn-ghost" : "crm-btn crm-btn-primary"} disabled={pending}>
             {pending ? "Saving…" : on ? "Pause follow-ups" : "Turn follow-ups back on"}
           </button>
         </>
