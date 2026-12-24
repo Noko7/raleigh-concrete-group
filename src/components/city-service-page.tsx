@@ -49,7 +49,7 @@ export function CityServicePage({
           serviceSchema({
             name: `${service.name} in ${city}, NC`,
             serviceType: service.name,
-            description: service.blurb,
+            description: localBlurb(service.blurb, city),
             slug: service.slug,
             url: `/${locationKey}/${slug}`,
             image: content.image,
