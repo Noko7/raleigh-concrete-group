@@ -1,4 +1,4 @@
-import { BUSINESS_TZ, clockLabel, inQuietHours, isNoTextDay } from "@/lib/crm/clock";
+import { BUSINESS_TZ, clockLabel, holdReason, inQuietHours, isNoTextDay } from "@/lib/crm/clock";
 import { messageLabel, roleLabel } from "@/lib/crm/messages";
 import { isCancellable, isCancelled, isHeld, type QuoteMessage } from "@/lib/crm/queries";
 
@@ -28,6 +28,7 @@ export function MessageLog({ messages, isOwner }: { messages: QuoteMessage[]; is
   // spread out by a cron run. Same badge, different sentence.
   const held = messages.filter(isHeld);
   const heldForMorning = held.filter((m) => m.role === "customer");
+  const holiday = noTextDay || heldForMorning.some((m) => holdReason(new Date(m.created_at)) === "holiday");
   const spaced = held.length - heldForMorning.length;
   // Cancelled is not failed: someone decided it shouldn't go.
   const failed = messages.filter((m) => !m.ok && !isHeld(m) && !isCancelled(m)).length;
@@ -50,7 +51,7 @@ export function MessageLog({ messages, isOwner }: { messages: QuoteMessage[]; is
               ? `${failed} of ${messages.length} did not send. "Accepted" means your provider took it; carrier delivery is a separate step we aren't told about.`
               : `${messages.length} sent. "Accepted" means your provider took it; carrier delivery is a separate step we aren't told about.`}
             {heldForMorning.length > 0 &&
-              ` ${heldForMorning.length} ${heldForMorning.length === 1 ? "text is" : "texts are"} waiting: nothing goes out to a customer between 7pm and 8am, or on Christmas Eve, Christmas or New Year's Day.`}
+              ` ${heldForMorning.length} ${heldForMorning.length === 1 ? "text is" : "texts are"} waiting${holiday ? ". Holiday hours: customers aren't texted on Christmas Eve, Christmas or New Year's Day." : " for the morning: nothing goes out to a customer between 7pm and 8am."}`}
             {spaced > 0 &&
               ` ${spaced} ${spaced === 1 ? "text is" : "texts are"} queued a few minutes apart, so the crew get them one at a time rather than all at once.`}
           </p>

@@ -460,6 +460,7 @@ const en = {
     needBoth: "Every option needs a name and a price before this can go out.",
     sentOk: "Sent. {name} can compare both options on their link now.",
     sentHeld: "Saved. The text goes out {when}.",
+    sentHeldHoliday: "Saved. Holiday hours: the text goes out {when}.",
     sentFailed: "The option was saved, but the text did NOT go out. Send them the quote link yourself.",
   },
   // Shown above the logs: "what have we told them" comes first.
@@ -591,7 +592,8 @@ const en = {
     nowTotal: "Agreed total",
     proposed: "If they approve",
     textFailed: "The text to {to} did NOT go out, so they have no link to answer. Give them a call.",
-    textHeld: "We're not texting customers right now - their text goes out {when}.",
+    textHeld: "Quiet hours - their text goes out {when}.",
+    textHeldHoliday: "Holiday hours - their text goes out {when}.",
   },
   contractorJob: {
     title: "Job Details",
@@ -733,7 +735,8 @@ const en = {
     quoteDraftLead: "You started this one. Pick up where you left off, then send it.",
     quoteOk: "Quote texted to the customer.",
     // Held by quiet hours: neither a failure nor a delivery, so it has its own wording.
-    quoteQueued: "Saved. Their text is scheduled for {when} - we don't text customers between 7pm and 8am, or on Christmas Eve, Christmas or New Year's Day.",
+    quoteQueued: "Saved. Their text is scheduled for {when} - we don't text customers between 7pm and 8am.",
+    quoteQueuedHoliday: "Saved. Holiday hours: their text is scheduled for {when} - we don't text customers on Christmas Eve, Christmas or New Year's Day.",
     quoteFailed: "Saved, but the text didn't send. Call the office.",
     finishTitle: "Mark the job done",
     finishLead: "Once the work is finished on site, mark it done and we'll thank the customer.",
@@ -761,7 +764,7 @@ const en = {
   heldText: {
     title: "Waiting to send",
     lead: "These texts are written and queued. They go out on their own, or you can send one now.",
-    leadHoliday: "These texts are written and queued. Customers aren't texted on Christmas Eve, Christmas or New Year's Day, so theirs go out after.",
+    leadHoliday: "Holiday hours: these texts are written and queued. Customers aren't texted on Christmas Eve, Christmas or New Year's Day, so theirs go out after.",
     send: "Send now",
     sending: "Sending…",
     sent: "Sent. It has gone out now rather than waiting.",

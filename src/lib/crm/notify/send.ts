@@ -1,6 +1,6 @@
 // Server-only SMS notifications: providers, sending, the held-message queue and recipients. Never import from a client component.
 // Re-exported from ../notify.ts, whose header documents the provider settings.
-import { clockLabel, customerTextsHeld, hourLabel, inQuietHours, isNoTextDay, nextSendableAt, now, QUIET_FROM_HOUR, QUIET_UNTIL_HOUR } from "../clock";
+import { clockLabel, customerTextsHeld, holdReason, hourLabel, inQuietHours, isNoTextDay, nextSendableAt, now, QUIET_FROM_HOUR, QUIET_UNTIL_HOUR } from "../clock";
 import { noEmDash } from "../constants";
 import { getPhoneLines, sendingLine } from "../phone-lines";
 import { ccCopyTo, toE164 } from "../phone";
@@ -32,6 +32,8 @@ export type SendResult = {
   // Queued (quiet hours), not lost. `ok` stays false since nothing reached the
   // provider; UIs should say "waiting", not "failed".
   held?: boolean;
+  // Held by the holidays (clock.ts: holdReason) rather than ordinary quiet hours, so screens give the right reason.
+  holiday?: boolean;
   // Held by deliberate spacing rather than quiet hours. Same queue; only quiet
   // hours needs explaining to anyone.
   spaced?: boolean;
@@ -249,10 +251,10 @@ async function sendOne(
 
   // One queue, two reasons: quiet hours (customers only) and spacing (anyone).
   // The later wins, so spacing can never push a customer text out at 11pm.
-  const holiday = isNoTextDay();
-  const quietHold = log?.role === "customer" && (holiday || (!opts?.force && inQuietHours()));
+  const quietHold = log?.role === "customer" && (isNoTextDay() || (!opts?.force && inQuietHours()));
   const delayMinutes = Math.max(0, Math.trunc(opts?.delayMinutes ?? 0));
   if (quietHold || delayMinutes > 0) {
+    const holiday = quietHold && holdReason() === "holiday";
     const quietDue = quietHold ? nextSendableAt() : null;
     const spacedDue = delayMinutes > 0 ? new Date(now().getTime() + delayMinutes * 60_000) : null;
     const due =
@@ -290,6 +292,7 @@ async function sendOne(
     return {
       ok: false,
       held: true,
+      holiday,
       // Spaced, not held by the clock; only quiet hours is worth explaining.
       spaced: !quietDue,
       provider: SMS_PROVIDER,

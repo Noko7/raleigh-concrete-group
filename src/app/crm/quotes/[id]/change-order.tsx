@@ -134,7 +134,7 @@ export function ChangeOrder({
           {state.smsError ? ` ${tr(locale, state.smsError)}` : ""}
         </p>
       )}
-      {state.smsHeldUntil && <p className="co-hint">{fill(t.changeOrder.textHeld, { when: state.smsHeldUntil })}</p>}
+      {state.smsHeldUntil && <p className="co-hint">{fill(state.smsHoliday ? t.changeOrder.textHeldHoliday : t.changeOrder.textHeld, { when: state.smsHeldUntil })}</p>}
     </>
   );
 

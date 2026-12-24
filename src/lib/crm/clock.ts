@@ -92,6 +92,18 @@ export function customerTextsHeld(at: Date = now()): boolean {
   return inQuietHours(at) || isNoTextDay(at);
 }
 
+/**
+ * Why a customer text raised at `at` waits, for the screens that explain it; null if it doesn't. "holiday" from the
+ * evening before too: a text raised at 8pm on Dec 23 would leave in the morning but for the holiday.
+ */
+export function holdReason(at: Date = now()): "holiday" | "quiet" | null {
+  if (!customerTextsHeld(at)) return null;
+  if (isNoTextDay(at)) return "holiday";
+  const { y, mo, d, h } = partsIn(at);
+  const morning = h < QUIET_UNTIL_HOUR ? { mo, d } : dayAfter(y, mo, d);
+  return NO_TEXT_DAYS.has(`${pad(morning.mo)}-${pad(morning.d)}`) ? "holiday" : "quiet";
+}
+
 /** Now if customers may be texted, else 8am on the next day they may be. */
 export function nextSendableAt(at: Date = now()): Date {
   if (!customerTextsHeld(at)) return at;

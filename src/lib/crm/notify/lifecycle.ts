@@ -293,7 +293,7 @@ export async function notifyQuoteSent(
   // The customer send's outcome: reached the provider, held for quiet hours, or
   // failed. Held is not failed: telling someone at 9pm their quote "did NOT go
   // out" leads to resends or false alarms.
-  outcome: { ok: boolean; held?: boolean; sendAfterLabel?: string },
+  outcome: { ok: boolean; held?: boolean; holiday?: boolean; sendAfterLabel?: string },
   // A correction to an already-sent quote: the office needs to know the number moved.
   revised = false,
 ): Promise<void> {
@@ -322,7 +322,9 @@ export async function notifyQuoteSent(
             ...block("Sent by:", by),
             ...block("Customer:", q.name),
             ...block(revised ? "New amount:" : "Amount:", usd(q.quote_amount)),
-            `We don't text customers between 7pm and 8am, or on Christmas Eve, Christmas or New Year's Day, so theirs goes out ${when}.`,
+            outcome.holiday
+              ? `Holiday hours: we don't text customers on Christmas Eve, Christmas or New Year's Day, so theirs goes out ${when}.`
+              : `We don't text customers between 7pm and 8am, so theirs goes out ${when}.`,
             "Nothing to do. The quote link is already live if it can't wait.",
           ])
         : text([
