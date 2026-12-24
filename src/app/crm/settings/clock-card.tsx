@@ -49,7 +49,7 @@ export function ClockCard({ check, queue }: { check: ClockCheck; queue: QueueHea
           <dd>
             {isNoTextDay(at) ? (
               <>
-                <span className="crm-badge crm-badge-warning">Holiday</span> No customer is texted today, for any
+                <span className="crm-badge crm-badge-warning">Holiday downtime</span> No customer is texted today, for any
                 reason. Anything raised now is queued and sends {clockLabel(nextSendableAt(at), at)}.
               </>
             ) : quiet ? (
