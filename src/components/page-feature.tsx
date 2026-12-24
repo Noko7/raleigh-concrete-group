@@ -45,7 +45,8 @@ function FeatureBody({ feature }: { feature: Feature }) {
                       ) : (
                         <td
                           key={i}
-                          data-label={feature.columns[i]}
+                          // A 2-column table needs no label: the row's first cell already says what it is.
+                          data-label={feature.columns.length > 2 ? feature.columns[i] : undefined}
                           className="px-4 py-3 align-top text-slate-300 max-md:block max-md:p-0 max-md:pt-2 max-md:before:block max-md:before:font-headline max-md:before:text-sm max-md:before:tracking-wide max-md:before:text-amber-accent max-md:before:content-[attr(data-label)]"
                         >
                           {cell}
@@ -61,7 +62,7 @@ function FeatureBody({ feature }: { feature: Feature }) {
             <div className="mt-5 flex flex-wrap gap-4 text-sm font-bold uppercase tracking-[0.12em] text-amber-accent">
               {feature.links.map((link) => (
                 <Link key={link.href} href={link.href} className="transition hover:text-ivory">
-                  {link.label} →
+                  {link.label} <span aria-hidden="true">→</span>
                 </Link>
               ))}
             </div>

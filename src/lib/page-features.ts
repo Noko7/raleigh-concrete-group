@@ -49,20 +49,20 @@ export const pageFeatures: Record<string, PageFeature> = {
   "/raleigh/stamped-decorative-concrete": {
     kind: "gallery",
     heading: "Stamped Concrete Colors & Patterns",
-    lead: "Every stamped job gets the pattern and colors you pick, matched to your house. Here's how a few have turned out.",
+    lead: "Every stamped job gets the pattern and colors you pick, matched to your house.",
+    // Not here: the star-inlay driveway (already this page's hero photo) and the tan "back porch", which may be
+    // natural flagstone rather than stamped concrete; the owner to confirm before it goes back in.
     photos: [
       { src: "/images/decorative_stampted_back_patio.png", caption: "Gray squared-stone patio with a dark border" },
-      { src: "/images/stamped_patio.png", caption: "Charcoal flagstone patio" },
+      { src: "/images/stamped_patio.png", caption: "Dark gray flagstone-look patio" },
       { src: "/images/stampted_patio_2.png", caption: "Round patio in a fan pattern" },
-      { src: "/images/decorative_stamped_back_porch.png", caption: "Tan flagstone back porch" },
-      { src: "/images/decorative_stamped_driveway.png", caption: "Driveway with dark color bands and a star inlay" },
     ],
   },
 
   "/services/concrete-repair-resurfacing": {
     kind: "table",
     heading: "Can a Cracked Driveway Be Repaired?",
-    lead: "Rarely for long: cracks, sinking and crumbling mean the base under the slab has failed, and replacement is the fix that lasts.",
+    lead: "Often not for long: spreading cracks and sunken sections usually mean the base under the slab has moved, and replacement is the longer-lasting fix.",
     columns: ["What you see", "What it means"],
     rows: [
       [
@@ -74,8 +74,8 @@ export const pageFeatures: Record<string, PageFeature> = {
         "The base under that section has settled or washed out, so a patch on top has nothing solid to sit on.",
       ],
       [
-        "Crumbling edges, standing water or an old, thin slab",
-        "Older driveways were often poured thin over poor base. A new reinforced slab on a compacted base outlasts any patch.",
+        "Edges breaking off, water pooling on the slab, or an old, thin slab",
+        "Older driveways were often poured thin over poor base with poor drainage. A new reinforced slab on a compacted, graded base usually outlasts a patch.",
       ],
     ],
     links: [

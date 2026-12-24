@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 
 import { BeforeAfterSlider } from "@/components/before-after-slider";
 import { Breadcrumbs } from "@/components/breadcrumbs";
@@ -17,7 +16,6 @@ import {
   galleryImages,
   getService,
   getServiceFaqs,
-  isCityServicePair,
   links,
   type Service,
   serviceSingular,
@@ -37,7 +35,6 @@ export function ServicePage({ service }: { service: Service }) {
         showcaseFallbacks[0];
   const isCommercial = commercialServiceSlugs.has(service.slug);
   const faqs = getServiceFaqs(service.slug);
-  const hasRaleighPage = isCityServicePair("raleigh", service.slug);
   const otherServices = isCommercial
     ? Array.from(commercialServiceSlugs)
         .filter((slug) => slug !== service.slug)
@@ -193,13 +190,6 @@ export function ServicePage({ service }: { service: Service }) {
               <ServiceCard key={other.slug} href={`/services/${other.slug}`} title={other.name} blurb={other.blurb} />
             ))}
           </div>
-          {hasRaleighPage && (
-            <div className="mt-6 text-sm font-bold uppercase tracking-[0.12em] text-amber-accent">
-              <Link href={`/raleigh/${service.slug}`} className="transition hover:text-ivory">
-                {service.name} in Raleigh →
-              </Link>
-            </div>
-          )}
         </section>
 
         <SiteFooter />

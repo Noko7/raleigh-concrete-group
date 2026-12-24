@@ -6,7 +6,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { pageFeatures } from "./page-features.ts";
-import { cityServicePairs, getCityServiceContent, isCityServicePair, services } from "./site-data.ts";
+import {
+  cityServicePairs,
+  commercialNav,
+  getCityServiceContent,
+  getServiceFaqs,
+  isCityServicePair,
+  residentialNav,
+  services,
+} from "./site-data.ts";
 
 // "Raleigh NC", "Raleigh, NC", "in Raleigh": the phrase a /raleigh/<slug> page owns. The brand name doesn't count.
 const RALEIGH_PHRASE = /Raleigh,? NC|\bin Raleigh\b/;
@@ -65,4 +73,30 @@ test("each page section belongs to a page that exists", () => {
 test("no price figures in titles, descriptions or page sections", () => {
   const text = JSON.stringify([services.map((s) => [s.metaTitle, s.metaDescription]), pageFeatures]);
   assert.doesNotMatch(text, /\$\s?\d|\d+\s?(dollars|per square foot)/i);
+});
+
+// The owner's rules for what the site says: no lifting, no crack sealing, no resurfacing, no ADA claims, no
+// supplier names or catalogs. URLs are left out: two slugs still contain "resurfacing" on purpose.
+test("public copy never offers what the business doesn't do", () => {
+  const copy = JSON.stringify([
+    services.map(({ slug: _slug, ...rest }) => rest),
+    services.map((s) => getServiceFaqs(s.slug)),
+    cityServicePairs.map((p) => {
+      const { service: _service, locationKey: _key, ...page } = getCityServiceContent(p.location, p.service)!;
+      return page;
+    }),
+    Object.values(pageFeatures),
+    [...residentialNav, ...commercialNav].map((n) => n.label),
+  ]);
+  for (const banned of [
+    /resurfac/i,
+    /overlay/i,
+    /mudjack/i,
+    /\blift(s|ing|ed)? (settl|sunk|sinking|concrete|the slab)/i,
+    /seal(s|ing|ed)? (the |your )?cracks?\b|crack seal/i,
+    /\bADA\b/,
+    /sika|ashlar/i,
+  ]) {
+    assert.doesNotMatch(copy, banned);
+  }
 });

@@ -40,7 +40,7 @@ export type Service = {
   navLabel: string;
   group: ServiceGroup;
   // The whole <title>, brand suffix included: it is rendered with `absolute`. At most 60 characters, and no
-  // "Raleigh NC" when a /raleigh/<slug> page exists (that page owns the phrase). site-data.test.ts checks both.
+  // "Raleigh NC" when a /raleigh/<slug> page exists (that page owns the phrase). seo-content.test.ts checks both.
   metaTitle: string;
   // 155 characters at most, so Google shows it whole.
   metaDescription: string;
@@ -253,6 +253,8 @@ export const services: Service[] = [
   {
     slug: "concrete-repair-resurfacing",
     name: "Concrete Driveway Repair",
+    // The quote box reads "Get Your Free Driveway Replacement Quote": replacement is what this page offers.
+    singular: "Driveway Replacement",
     navLabel: "Driveway Repair",
     group: "concrete",
     metaTitle: "Concrete Driveway Repair Raleigh NC | Repair or Replace?",
@@ -262,7 +264,7 @@ export const services: Service[] = [
     blurb:
       "Cracked, sinking or crumbling driveway in Raleigh? A straight answer on what failed, and a replacement built to last.",
     intro:
-      "Most cracked driveways are past patching. Cracks and sunken sections usually mean the base underneath has failed, and filler on top doesn't fix that. We'll show you what failed and why, then tear the old slab out, fix the base and drainage, and re-pour.",
+      "Many cracked driveways are past patching. Spreading cracks and sunken sections usually mean the base underneath has moved, and filler on top doesn't fix that. We'll show you what failed and why, then tear the old slab out, fix the base and drainage, and re-pour.",
     bullets: [
       "Straight answer on what failed and why",
       "Full tear-out and haul-off",
@@ -280,7 +282,7 @@ export const services: Service[] = [
     group: "concrete",
     metaTitle: "Pool Deck Installation Raleigh NC | Concrete & Pavers",
     metaDescription:
-      "Pool decks in Raleigh in stamped or broom-finished concrete or pavers, with slip-aware finishes and cool-deck colors for bare feet. Free written quote.",
+      "Pool decks in Raleigh in stamped or broom-finished concrete or pavers, with slip-aware finishes and lighter colors that stay cooler underfoot. Free quote.",
     h1: "Pool Decks in Raleigh, NC",
     blurb:
       "Concrete and paver pool decking in Raleigh that stays cool, safe and slip-aware.",
@@ -416,7 +418,7 @@ export const services: Service[] = [
     group: "hardscaping",
     metaTitle: "Paver Driveway Installation Raleigh NC | Free Quote",
     metaDescription:
-      "Custom paver driveways in Raleigh on a settle-proof base with edge restraints, built for daily traffic. A damaged paver resets instead of patching.",
+      "Custom paver driveways in Raleigh on a compacted base with edge restraints, built for daily traffic. A damaged paver resets instead of patching.",
     h1: "Paver Driveways in Raleigh, NC",
     blurb:
       "Custom paver driveways in Raleigh that add serious curb appeal and stand up to daily use.",
@@ -659,11 +661,11 @@ const serviceFaqMap: Record<string, FaqItem[]> = {
   "concrete-repair-resurfacing": [
     {
       q: "Can a cracked concrete driveway be repaired?",
-      a: "Not for long, in most cases. Cracks that keep widening, or sections that have sunk or heaved, mean the base underneath has failed, and filler or a patch on top won't hold. That's why we replace the driveway on a properly prepared base, and we'll show you what failed so you know why.",
+      a: "Often not for long. Cracks that keep widening, or sections that have sunk or heaved, mean the base underneath has failed, and filler or a patch on top won't hold. That's why we replace the driveway on a properly prepared base, and we'll show you what failed so you know why.",
     },
     {
       q: "Is it cheaper to repair or replace a concrete driveway?",
-      a: "A repair costs less up front, but a patch over a failed base tends to fail again, so you end up paying twice. We'll quote the replacement in writing so you can compare it against the real cost of patching.",
+      a: "A repair costs less up front, but a patch over a failed base often fails again, and then the replacement still has to happen. We'll quote the replacement in writing so you can weigh it against patching.",
     },
   ],
   "commercial-flatwork": [
@@ -783,7 +785,7 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
       "We work with a wide range of patterns and color combinations, and we seal every stamped surface so it stands up to Raleigh's UV-heavy summers. On walkways and pool decks we mix a non-slip additive into the sealer so the surface stays safe when it's wet.",
     ],
     projectExample:
-      "A typical Raleigh stamped project is a back patio done in an ashlar-slate or seamless-stone pattern with a contrasting border band, then sealed, over a couple of days. We also do stamped front entries and walkways in older neighborhoods like Five Points and Midtown where homeowners want a high-end look that still suits the house.",
+      "A typical Raleigh stamped project is a back patio done in a squared slate look or a stone texture with a contrasting border band, then sealed, over a couple of days. We also do stamped front entries and walkways in older neighborhoods like Five Points and Midtown where homeowners want a high-end look that still suits the house.",
     faqs: [
       {
         q: "How long does stamped concrete last in Raleigh?",
@@ -948,7 +950,7 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
       "Exposed aggregate in particular comes up a lot around here, and it's a good fit for Morrisville: it hides dirt better than a smooth finish, it grips underfoot when it's wet, and it doesn't show the surface scuffing that a broom finish picks up over time. Whichever finish you go with, we seal it, and on pool decks and walkways we work a non-slip additive into the sealer so traction doesn't drop off the moment it rains.",
     ],
     projectExample:
-      "A typical Morrisville decorative job is a back patio in an ashlar slate or seamless stone pattern with a contrasting border band, or an exposed aggregate driveway apron and front walkway tying into an existing entry. We pour, stamp or wash and expose the surface, cure it, then come back to seal. Figure two to three days on site plus the return trip for sealer.",
+      "A typical Morrisville decorative job is a back patio in a squared slate look or a stone texture with a contrasting border band, or an exposed aggregate driveway apron and front walkway tying into an existing entry. We pour, stamp or wash and expose the surface, cure it, then come back to seal. Figure two to three days on site plus the return trip for sealer.",
     faqs: [
       {
         q: "How much does exposed aggregate cost in Morrisville?",
@@ -1329,7 +1331,6 @@ export const galleryImages: GalleryImage[] = [
   { src: "/images/driveway_close_up_detailed_8k.png", alt: "Broom-finished concrete driveway close-up" },
 ];
 
-
 export const links = {
   call: phoneHref,
   text: textHref,
@@ -1367,7 +1368,7 @@ export const sharedBeforeAfter: BeforeAfterPair[] = [
   {
     before: "/images/before_cracked_concrete_driveway.png",
     after: "/images/after_cracked_concrete_driveway.png",
-    label: "Cracked Driveway Repair",
+    label: "Cracked Driveway Replacement",
   },
 ];
 
