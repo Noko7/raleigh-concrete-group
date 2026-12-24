@@ -124,14 +124,15 @@ export async function markVisitCrewReminded(id: string): Promise<void> {
   });
 }
 
-// ── 48h no-response follow-up (cron) ────────────────────────────────────────
-// Sent quotes unanswered for `hours` (within the window above), not yet followed up.
-export async function listUnansweredQuotes(hours: number): Promise<Quote[]> {
+// ── Quote follow-up (cron) ──────────────────────────────────────────────────
+// Sent, unanswered quotes not yet followed up. Which are due depends on when each was opened (quote-followups.ts).
+// Throws when it can't be read.
+export async function listUnansweredQuotes(): Promise<Quote[]> {
   const res = await pgAdmin(
-    `quote_requests?status=eq.quoted${ageWindow("quote_sent_at", hours)}` +
-      `&customer_response=is.null&quote_followup_sent_at=is.null&archived_at=is.null&select=*`,
+    "quote_requests?status=eq.quoted&quote_sent_at=not.is.null&customer_response=is.null" +
+      "&quote_followup_sent_at=is.null&archived_at=is.null&select=*",
   );
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error(`quote_requests: HTTP ${res.status}`);
   return (await res.json()) as Quote[];
 }
 

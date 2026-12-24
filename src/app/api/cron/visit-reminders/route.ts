@@ -11,6 +11,8 @@ import {
   markVisitCrewReminded,
   markVisitReminderSent,
 } from "@/lib/crm/queries";
+import { remindUnanswered } from "@/lib/crm/quo-replies";
+import { sendQuoteFollowups } from "@/lib/crm/quote-followups";
 
 export const dynamic = "force-dynamic";
 
@@ -58,9 +60,13 @@ export async function GET(request: Request) {
     }
   }
 
+  // The same two checks the morning run makes, so neither waits a whole day.
+  const followups = await sendQuoteFollowups();
+  const unanswered = await remindUnanswered();
+
   // Agreements whose DocuSeal webhook never arrived (a texted signing link, an owner alert) catch up here too. Last, so a
   // slow DocuSeal never holds up the reminders.
   const agreementsCaughtUp = await reconcileOutstanding({ force: true });
 
-  return NextResponse.json({ ok: true, date: tomorrow, flushed, agreementsCaughtUp, customerSent, crewSent });
+  return NextResponse.json({ ok: true, date: tomorrow, flushed, agreementsCaughtUp, customerSent, crewSent, followups, unanswered });
 }

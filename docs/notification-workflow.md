@@ -72,11 +72,13 @@ job (see ⑥). Customers are not reminded more than once.
 │ out and unanswered — unless they've replied, the last text failed,  │
 │ or an owner deliberately resends.                                   │
 │                                                                     │
-│ ONE follow-up, 48h later, if they haven't answered or texted back.  │
-│ A new price restarts the 48h wait but never sends a second one.     │
+│ ONE follow-up, in working hours: 12h after they opened it, or 48h   │
+│ after it was sent if they never did. A new price restarts the wait  │
+│ but never sends a second one.                                       │
 │                                                                     │
-│ If they TEXT BACK: no follow-up for this quote, and the owner gets  │
-│ "🔔 REPLY". See "When a customer texts back" below.                 │
+│ If they TEXT BACK with an answer: no follow-up, and if it needs a   │
+│ reply you and the contractor get "🔔 REPLY". See "When a customer   │
+│ texts back" below.                                                  │
 └─────────────────────────────────────────────────────────────────────┘
                                  │
                     ── waiting on the customer ──
@@ -467,10 +469,10 @@ At most **six** texts across an entire job:
 | 5 | 2 days before | Confirm link |
 | 6 | Work done | Thanks + review link |
 
-Plus one follow-up, 48 hours after the quote, if they haven't answered or texted
-back (never a second, however often the price changes), payment instructions if
-you request payment, and one "date moved" message
-per reschedule.
+Plus one follow-up on a quote they haven't answered: 12 hours after they opened
+it, or 48 hours after it was sent if they never did (never a second, however often
+the price changes), payment instructions if you request payment, and one "date
+moved" message per reschedule.
 
 ---
 
@@ -507,27 +509,40 @@ into a ten-part text.
 
 ## When a customer texts back
 
-Only for a job that is **Quoted**, unanswered and not archived. Any other text to
-your Quo numbers changes nothing here.
+For a job that is **Quoted** and unanswered, or **booked** (Approved or Scheduled).
+Any other text to your Quo numbers changes nothing here. Claude reads the text and
+decides which of these it is:
 
-| | What happens |
-|---|---|
-| CUSTOMER | nothing, and no 48h follow-up for this quote, even after a price change |
-| CREW | nothing |
-| OWNER | the alert below, at any hour, at most one per customer every 2 hours |
-| LOG | "Customer texted back", without what they said (contractors can read the log) |
+| They said | Example | OWNER and CREW | 12h/48h follow-up |
+|---|---|---|---|
+| Something that needs an answer | "Can you break down the price?" | the alert below, at any hour, at most one per customer every 2 hours | stops |
+| No to the quote | "I'm good. No thank you" | nothing | stops |
+| Nothing much | "Ok thanks" | nothing | still goes |
 
 ```
 🔔 REPLY: Josh Joyner
-"I'm good. No thank you"
+"Can you break down the price?"
 https://raleighconcrete.net/job/abc123
 ```
 
-The quoted text is cut at 100 characters. A text with no words says `(photo)`.
+The quoted text is cut at 100 characters. A text with no words says `(photo)`. If
+Claude can't tell, or can't be reached, you get the alert. The log never keeps what
+the customer said.
 
-Quo reports each text by webhook. In case one is missed, the daily run also asks
-Quo, just before sending a follow-up, whether that customer has texted since the
-quote was sent. If Quo doesn't answer, the follow-up waits for the next run.
+**Nobody answered.** 48 hours after a text that needed an answer, if nobody has
+called or texted them from Quo, the OWNER gets one reminder at the next daily run:
+
+```
+⏰ NO REPLY YET: Josh Joyner
+"Can you break down the price?"
+https://raleighconcrete.net/job/abc123
+```
+
+Called them from your own phone? Quo can't see that: tap **Handled** on the job page.
+
+Quo reports each text by webhook. In case one is missed, the site also asks Quo, just
+before sending a follow-up, whether that customer has texted since the quote was sent.
+If Quo doesn't answer, the follow-up waits for the next run.
 
 ---
 

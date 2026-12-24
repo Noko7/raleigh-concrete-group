@@ -5,6 +5,7 @@ import { QUOTE_TTL_DAYS } from "../constants";
 // Ledger money is in cents and must print with them ("$6,172.50", not
 // "$6,172.5"), unlike the local dollars-only `usd`.
 import { usd as money } from "../fees";
+import { quoteOptionAddedText, quoteReadyText, quoteUpdatedText } from "../quote-texts";
 import { type SendResult, samePhone, sendSmsResult, sendSms, alertOwner } from "./send";
 import {
   OWNER_NAME,
@@ -223,17 +224,7 @@ export async function notifyVisitBooked(q: QuoteInfo): Promise<void> {
 export async function notifyQuoteReady(q: QuoteInfo): Promise<SendResult> {
   return sendSmsResult(
     q.phone,
-    text([
-      `Hi ${firstName(q.name)},`,
-      `our team reviewed your project and your quote is ready.`,
-      "",
-      "View it here:",
-      quoteLink(q.public_token ?? ""),
-      "",
-      `This quote is good for ${QUOTE_TTL_DAYS} days.`,
-      "",
-      BUSINESS,
-    ]),
+    quoteReadyText(BUSINESS, quoteLink(q.public_token ?? ""), QUOTE_TTL_DAYS),
     { quoteId: q.id, kind: "quote_ready", role: "customer" },
   );
 }
@@ -245,17 +236,7 @@ export async function notifyQuoteReady(q: QuoteInfo): Promise<SendResult> {
 export async function notifyQuoteUpdated(q: QuoteInfo): Promise<SendResult> {
   return sendSmsResult(
     q.phone,
-    text([
-      `Hi ${firstName(q.name)},`,
-      "we've updated the quote we sent you, so please use this one rather than the earlier version.",
-      "",
-      "View the updated quote here:",
-      quoteLink(q.public_token ?? ""),
-      "",
-      `The link is the same one we sent before. This updated quote is good for ${QUOTE_TTL_DAYS} days.`,
-      "",
-      BUSINESS,
-    ]),
+    quoteUpdatedText(BUSINESS, quoteLink(q.public_token ?? "")),
     { quoteId: q.id, kind: "quote_updated", role: "customer" },
   );
 }
@@ -267,17 +248,7 @@ export async function notifyQuoteUpdated(q: QuoteInfo): Promise<SendResult> {
 export async function notifyQuoteOptionAdded(q: QuoteInfo): Promise<SendResult> {
   return sendSmsResult(
     q.phone,
-    text([
-      `Hi ${firstName(q.name)},`,
-      "we've added another option to your quote so you can compare both and pick the one you'd like.",
-      "",
-      "See both options here:",
-      quoteLink(q.public_token ?? ""),
-      "",
-      `It's the same link we sent before. This quote is good for ${QUOTE_TTL_DAYS} days.`,
-      "",
-      BUSINESS,
-    ]),
+    quoteOptionAddedText(BUSINESS, quoteLink(q.public_token ?? "")),
     { quoteId: q.id, kind: "quote_option_added", role: "customer" },
   );
 }

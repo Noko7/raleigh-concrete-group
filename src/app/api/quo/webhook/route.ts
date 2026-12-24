@@ -5,9 +5,9 @@ import { handleQuoMessage, QUO_WEBHOOK_SECRET } from "@/lib/crm/quo-replies";
 
 export const dynamic = "force-dynamic";
 
-// Quo's message.received webhook: a customer with an open quote texted back. Checked against QUO_WEBHOOK_SECRET
-// before anything is read from it, then recorded on the job (which pauses the 48h follow-up) and the owner is
-// alerted. A 2xx tells Quo it arrived; a 5xx makes it retry, which is what we want if saving failed.
+// Quo's message.received webhook: a customer with an open quote or a booked job texted back. Checked against
+// QUO_WEBHOOK_SECRET before anything is read from it, then recorded on the job, and if it needs an answer the owner
+// and the contractor are alerted. A 2xx tells Quo it arrived; a 5xx makes it retry, which is what we want if saving failed.
 export async function POST(request: Request) {
   const raw = await request.text();
   if (raw.length > 2_000_000) return new NextResponse("Too large", { status: 413 });
