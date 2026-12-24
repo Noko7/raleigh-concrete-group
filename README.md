@@ -421,6 +421,8 @@ Add these Vercel env vars (no SQL needed):
   - `QUO_API_KEY` - from Quo → Settings → API (used as the `Authorization` header).
   - `QUO_FROM` - your Quo number in E.164 (e.g. `+19198733919`).
   - `QUO_USER_ID` *(optional)* - send as a specific workspace member.
+  - `QUO_WEBHOOK_SECRET` - the `whsec_...` signing secret of the Quo webhook that reports customer replies (see
+    **When a customer texts back**). Without it every webhook is refused and only the daily check catches replies.
   - Note: Quo requires completed **US carrier (A2P) registration** to text US numbers.
 - `SMS_PROVIDER` *(optional override)* - `quo`, `twilio`, or `custom`.
 - Twilio: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`.
@@ -450,7 +452,7 @@ Customer-facing text settings:
 **Daily reminders (Vercel Cron)**
 Two daily crons, both declared in `vercel.json` and both free on the Hobby plan (it allows up to two cron jobs, each once a day). Both share the same `CRON_SECRET` env var in Vercel - sent as a Bearer token, and the endpoints reject anything else.
 
-- `/api/cron/reminders` (13:00 UTC, 9am EDT / 8am EST) - flushes anything quiet hours held overnight, then four jobs: the 2-day customer confirmation text for a booked job; the crew countdown (3 days out, day before, morning of); one text to each assigned contractor listing **all** of their leads nobody has quoted 12+ hours after they came in (and one to the owner spanning everybody, including the unassigned pile); and a follow-up text to a customer who hasn't accepted or declined a sent quote within 48 hours. Confirming a job flips it to **Confirmed**; "need to reschedule" texts the owner + contractor.
+- `/api/cron/reminders` (13:00 UTC, 9am EDT / 8am EST) - flushes anything quiet hours held overnight, then four jobs: the 2-day customer confirmation text for a booked job; the crew countdown (3 days out, day before, morning of); one text to each assigned contractor listing **all** of their leads nobody has quoted 12+ hours after they came in (and one to the owner spanning everybody, including the unassigned pile); and one follow-up text, ever, to a customer who hasn't accepted, declined or texted back about a sent quote within 48 hours. Confirming a job flips it to **Confirmed**; "need to reschedule" texts the owner + contractor.
 - `/api/cron/visit-reminders` (22:00 UTC, ~6pm ET) - kept separate because it needs an evening run time; also flushes the held queue on its way past: texts both the customer and the assigned contractor (with the address) about tomorrow's in-person quote visit.
 
 Since both crons only run once a day, a 12h or 48h threshold can be noticed up to ~24h late - an acceptable tradeoff for staying on the free plan.
@@ -507,6 +509,25 @@ against the coarser drain the two daily crons already provide.
 The two nudges only chase work from the last **14 days** (`REMINDER_MAX_AGE_DAYS` in `src/lib/crm/queries.ts`). That keeps them off stale pipeline nobody intends to work, and - because every existing row counts as un-reminded the first time this runs - stops the first cron after deploy texting every historical lead and old unanswered quote at once.
 
 `supabase/archive/hourly-reminders.sql` (live) added the tracking columns (`stale_lead_reminded_at`, `visit_reminder_sent_at`, `visit_crew_reminded_at`, `quote_followup_sent_at`) each new job uses to avoid sending the same reminder twice. Moving or cancelling a visit clears its two markers, so the new day gets its own reminders.
+
+**One follow-up per quote request.** A corrected price or an added option restarts the 48-hour wait and the expiry, but never `quote_followup_sent_at`: a customer who already got the follow-up doesn't get another. Only retracting the quote clears it.
+
+**When a customer texts back**
+A text from a customer with an open quote (status Quoted, unanswered, not archived) does two things: it stops the 48-hour follow-up for that quote for good, later price changes included, and it texts the owner at any hour:
+
+```
+🔔 REPLY: Josh Joyner
+"I'm good. No thank you"
+https://raleighconcrete.net/job/abc123
+```
+
+- **How it arrives.** Quo calls `/api/quo/webhook` for `message.received`. The signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`; API version 2026-03-30, 5-minute window) is checked against `QUO_WEBHOOK_SECRET` before the body is read. A failure to save answers 5xx so Quo sends it again; a repeat of a saved message is ignored.
+- **Which job.** The sender is matched to the customer's number or their second number. With several open quotes, the most recently sent one.
+- **What's kept.** A `customer_replied` event with the Quo message id. Never the words: contractors can read their jobs' events and message log, so the logged copy of the alert leaves them out too.
+- **Alerts** go to the owner only, at most one per customer every 2 hours. Every reply is still recorded.
+- **Backup.** Just before a follow-up goes, the cron asks Quo for texts from that customer since the quote was last sent, on every number in the Quo workspace. One it finds is recorded and alerted, and the follow-up isn't sent. If Quo can't be reached the follow-up isn't sent or marked, and the next daily run tries again (`followupsDeferred` in the cron's response). On a no-text day follow-ups wait for the next run rather than the queue, so this check is always fresh; they still arrive on the first morning texts are allowed.
+
+The rules are in `src/lib/crm/quo-core.ts` (tested), the database and Quo calls in `src/lib/crm/quo-replies.ts`.
 
 **Quiet hours: no CUSTOMER texts 7pm-8am**
 Quiet hours are a courtesy to customers, not a shift pattern. A text to a customer raised between 7pm and 8am Eastern is not sent and not dropped - it is written to the message log with a `send_after` on it and delivered the next morning, so an 11pm booking still texts them, at 8am. The two columns this needs (`send_after`, `sent_at`) came from `supabase/archive/quiet-hours.sql` (live).
@@ -647,8 +668,8 @@ seconds on a phone in a driveway.
   not a discount off the first.
 - **A preview of exactly what lands on their phone**, priced and lettered, which is the last moment
   anybody can notice that Option B has last week's number on it.
-- **Sends it**, restamps the expiry and clears the 48-hour nudge so the customer's clock runs from
-  the quote they are actually holding, and drops a new line in **Quotes sent** tagged with the
+- **Sends it**, restamps the expiry (and the 48-hour wait, if the follow-up hasn't gone yet) so the
+  customer's clock runs from the quote they are actually holding, and drops a new line in **Quotes sent** tagged with the
   option that was added rather than as a *Correction*. It was not a correction: nothing they were
   shown was wrong.
 - The customer gets **its own text** - "we've added another option to your quote" - and not the

@@ -129,7 +129,7 @@ async function findBySubmissionId(submissionId: string): Promise<string | null> 
 
 // Texts run after the response, so a slow SMS provider can't delay or time out
 // the customer's answer (which would make them resubmit a saved lead).
-function afterResponse(work: () => Promise<void>) {
+function afterResponse(work: () => Promise<unknown>) {
   try {
     after(() => work().catch((e) => console.error("[quote] post-save notification failed", e)));
   } catch {

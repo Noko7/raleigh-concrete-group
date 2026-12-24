@@ -274,6 +274,9 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
       return `Quote visit cancelled${m.from ? ` (was ${String(m.from)}${m.from_time ? ` ${String(m.from_time)}` : ""})` : ""}${m.notified ? ", customer texted" : ""}`;
     case "booking_cancelled":
       return `Work day released${m.from ? ` (was ${String(m.from)}${m.from_time ? ` ${String(m.from_time)}` : ""})` : ""}${m.notified ? ", customer texted" : ""}`;
+    // Never what they said: contractors can read events.
+    case "customer_replied":
+      return "Customer texted back (no automatic follow-up)";
     case "customer_declined":
       return "Customer declined the quote";
     case "reminder_sent":

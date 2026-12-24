@@ -71,6 +71,12 @@ job (see ⑥). Customers are not reminded more than once.
 │ It only sends once. A second Send is refused while the quote is     │
 │ out and unanswered — unless they've replied, the last text failed,  │
 │ or an owner deliberately resends.                                   │
+│                                                                     │
+│ ONE follow-up, 48h later, if they haven't answered or texted back.  │
+│ A new price restarts the 48h wait but never sends a second one.     │
+│                                                                     │
+│ If they TEXT BACK: no follow-up for this quote, and the owner gets  │
+│ "🔔 REPLY". See "When a customer texts back" below.                 │
 └─────────────────────────────────────────────────────────────────────┘
                                  │
                     ── waiting on the customer ──
@@ -461,7 +467,9 @@ At most **six** texts across an entire job:
 | 5 | 2 days before | Confirm link |
 | 6 | Work done | Thanks + review link |
 
-Plus payment instructions if you request payment, and one "date moved" message
+Plus one follow-up, 48 hours after the quote, if they haven't answered or texted
+back (never a second, however often the price changes), payment instructions if
+you request payment, and one "date moved" message
 per reschedule.
 
 ---
@@ -497,6 +505,32 @@ into a ten-part text.
 
 ---
 
+## When a customer texts back
+
+Only for a job that is **Quoted**, unanswered and not archived. Any other text to
+your Quo numbers changes nothing here.
+
+| | What happens |
+|---|---|
+| CUSTOMER | nothing, and no 48h follow-up for this quote, even after a price change |
+| CREW | nothing |
+| OWNER | the alert below, at any hour, at most one per customer every 2 hours |
+| LOG | "Customer texted back", without what they said (contractors can read the log) |
+
+```
+🔔 REPLY: Josh Joyner
+"I'm good. No thank you"
+https://raleighconcrete.net/job/abc123
+```
+
+The quoted text is cut at 100 characters. A text with no words says `(photo)`.
+
+Quo reports each text by webhook. In case one is missed, the daily run also asks
+Quo, just before sending a follow-up, whether that customer has texted since the
+quote was sent. If Quo doesn't answer, the follow-up waits for the next run.
+
+---
+
 ## Correcting a payment the crew recorded wrong
 
 Owner only, from the job's money card. A contractor took a 50% deposit and
@@ -524,7 +558,7 @@ would keep it out of "customers still owe" on the Money page for good.
 ## Owner alerts
 
 **You are texted for:** new lead · customer approved · **approval recorded from a
-phone call** · customer declined · date confirmed · date moved · **change
+phone call** · customer declined · **customer texted back about a quote** · date confirmed · date moved · **change
 approved or turned down** · **a recorded payment corrected or voided** ·
 customer couldn't confirm · job completed · paid.
 
@@ -595,6 +629,7 @@ which is what made the job link and the pipeline feel like separate systems.
 | Scheduling UI (crew) | `src/app/job/[token]/job-schedule.tsx` |
 | Crew quotes a job | `src/app/job/[token]/job-quote.tsx` → the same `saveQuote` action |
 | Customer + crew reminders | `src/app/api/cron/reminders/route.ts` |
+| Customer texts back | `src/app/api/quo/webhook/route.ts` → `src/lib/crm/quo-replies.ts`, rules (+ tests) in `src/lib/crm/quo-core.ts` |
 | The held-text queue | `flushHeldMessages` in `src/lib/crm/notify.ts` |
 | Queue health readout | `queueHealth` in `src/lib/crm/queries.ts` |
 | Retry decision (+ tests) | `planRetry` in `src/lib/crm/send-retry.ts` |
