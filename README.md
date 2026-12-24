@@ -517,8 +517,6 @@ The two nudges only chase work from the last **14 days** (`REMINDER_MAX_AGE_DAYS
 
 A corrected price or an added option restarts the wait and the expiry, but never `quote_followup_sent_at`: a customer who already got the follow-up doesn't get another. Only retracting the quote starts over. The wording of every quote text is in `src/lib/crm/quote-texts.ts`.
 
-The owner can pause them in Settings → **Quote follow-ups** (`quote_followups` in the `settings` row of `app_integrations`; on unless it's `false`). While paused nothing is sent or marked, but the check for missed replies, the reply alerts and the 48-hour reminder still run. Turned back on, unanswered quotes sent or opened in the last 14 days get theirs at the next run. If the setting can't be read, nothing goes out until the next run.
-
 **When a customer texts back**
 A text from a customer with an open quote (Quoted, unanswered) or a booked job (Approved or Scheduled) is sorted by Claude Haiku 5.5 (`src/lib/crm/reply-triage.ts`, same `ANTHROPIC_API_KEY` as translation) into one of three:
 
@@ -541,6 +539,7 @@ https://raleighconcrete.net/job/abc123
 - **What Claude sees.** The message, the last few texts before it (up to 30 days, on any of our Quo numbers) and whether it's an open quote or a booked job. No name, number or address. If there are no earlier texts, or they can't be loaded, a bare "Yes" or "No" counts as `reply`: it could be answering "Did the quote come through okay?".
 - **What's kept.** A `customer_replied` event with the Quo message id, when it was sent and the verdict. Never the words, in events or in the logged copy of an alert.
 - **How often.** At most one alert per customer every 2 hours. Every text is still recorded.
+- **Pausing the alerts.** Settings → **Customer reply alerts** (owner only; `reply_alerts` in the `settings` row of `app_integrations`, on unless it's `false`). While paused nobody gets the `🔔 REPLY` text, but replies are still sorted and recorded, still stop the follow-up, and still bring the owner's 48-hour reminder. Replies that came in while paused aren't alerted later. If the setting can't be read, the alert goes out.
 - **Nobody got back to them.** A text that needed an answer 48 hours ago and got none brings the owner one `⏰ NO REPLY YET` text (checked by both daily crons, so up to about 15 hours late). A text somebody typed or a call on any Quo number counts as an answer; the site's own texts don't. Quo can't see calls and texts from a personal phone, so both job pages have a **Handled** button while a text is waiting. Sending or changing the quote, or the customer's own answer on it, clears it too. If Quo can't be reached it waits, up to 96 hours, then reminds anyway. The 48 hours start at the alert.
 - **Backup.** Just before a follow-up goes, the cron asks Quo for that customer's texts since the quote was last sent, on every number in the workspace, and treats any it finds the same way. If Quo can't be reached the follow-up isn't sent or marked, and the next run tries again (`followups.deferred` in the cron's response). Booked jobs have no such backup.
 

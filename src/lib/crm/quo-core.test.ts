@@ -146,6 +146,7 @@ function world(quotes: OpenQuote[]) {
     alerts: [] as { quoteId: string; text: string | null }[],
     now: Date.parse("2026-11-07T15:00:00Z"),
     verdict: "reply" as Verdict,
+    alertsOn: async () => true,
     alertWorks: true,
     canSave: true,
   };
@@ -162,6 +163,7 @@ function world(quotes: OpenQuote[]) {
       return e;
     },
     repliesOn: async (ids) => w.events.filter((e) => ids.includes(e.quoteId)),
+    alertsOn: () => w.alertsOn(),
     alert: async (q, text) => {
       if (w.alertWorks) w.alerts.push({ quoteId: q.id, text });
       return w.alertWorks;
@@ -252,6 +254,25 @@ test("a no from a booked customer is a cancellation, so it alerts", async () => 
   const { w, deps } = world([quote({ status: "scheduled", customer_response: "accepted" })]);
   w.verdict = "no";
   assert.equal(await handleIncoming(JOSH, { id: "A", text: "We changed our mind", at: null }, deps), "alerted");
+});
+
+test("alerts paused by the owner: recorded as waiting, nobody texted, and the next one alerts once they're back on", async () => {
+  const { w, deps } = world([quote()]);
+  w.alertsOn = async () => false;
+  assert.equal(await handleIncoming(JOSH, { id: "A", text: "Question", at: null }, deps), "recorded");
+  assert.deepEqual(await handleFound(quote(), { id: "B", text: "Question", at: null }, deps), { outcome: "recorded", pauses: true });
+  assert.deepEqual(w.events.map((e) => [e.verdict, e.silent]), [["reply", true], ["reply", true]]);
+  assert.equal(w.alerts.length, 0);
+  w.alertsOn = async () => true;
+  assert.equal(await handleIncoming(JOSH, { id: "C", text: "Hello?", at: null }, deps), "alerted");
+});
+
+test("alerts still go out when the pause setting can't be read", async () => {
+  const { w, deps } = world([quote()]);
+  w.alertsOn = async () => {
+    throw new Error("HTTP 503");
+  };
+  assert.equal(await handleIncoming(JOSH, { id: "A", text: "Question", at: null }, deps), "alerted");
 });
 
 test("the 2 hours are per customer, across their quotes", async () => {
@@ -430,7 +451,7 @@ test("reminder: after 48 hours, once, unless someone got back to them", async ()
 
 type Due = OpenQuote & { quote_followup_sent_at: string | null };
 
-function cron(quotes: Due[], opts: { off?: boolean; inQuo?: Reply[]; means?: Verdict; quoDown?: boolean; dbDown?: boolean } = {}) {
+function cron(quotes: Due[], opts: { inQuo?: Reply[]; means?: Verdict; quoDown?: boolean; dbDown?: boolean } = {}) {
   const replied = new Set<string>();
   const sent: string[] = [];
   const found: Reply[] = [];
@@ -451,7 +472,6 @@ function cron(quotes: Due[], opts: { off?: boolean; inQuo?: Reply[]; means?: Ver
         if (pauses) replied.add(q.id);
         return pauses;
       },
-      on: !opts.off,
       send: async (q) => {
         sent.push(q.id);
         q.quote_followup_sent_at = "2026-11-03T13:00:00Z";
@@ -471,19 +491,6 @@ test("follow-up: sent once, and a price change doesn't send a second", async () 
   assert.equal(q.quote_sent_at, "2026-11-04T00:00:00.000Z");
   assert.deepEqual(await c.run(), { sent: 0, paused: 0, deferred: 0 });
   assert.equal(c.sent.length, 1);
-});
-
-test("follow-up: paused by the owner, nothing is sent or marked, replies are still found, and it goes once it's back on", async () => {
-  const q = due();
-  const c = cron([q], { off: true });
-  assert.deepEqual(await c.run(), { sent: 0, paused: 0, deferred: 0 });
-  assert.equal(q.quote_followup_sent_at, null);
-  c.opts.off = false;
-  assert.deepEqual(await c.run(), { sent: 1, paused: 0, deferred: 0 });
-  assert.deepEqual(c.sent, [q.id]);
-  const asked = cron([due()], { off: true, inQuo: [{ id: "AC9", text: "Can you do Friday?", at: null }] });
-  assert.deepEqual(await asked.run(), { sent: 0, paused: 1, deferred: 0 });
-  assert.deepEqual(asked.found.map((r) => r.id), ["AC9"]);
 });
 
 test("follow-up: neither resend path in save-actions.ts clears the marker", () => {

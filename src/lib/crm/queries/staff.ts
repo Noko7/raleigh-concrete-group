@@ -136,15 +136,15 @@ export async function setOnlineCardPayments(on: boolean): Promise<boolean> {
 }
 
 /**
- * The automatic follow-up on a sent quote, paused and resumed by the owner in Settings. On unless they paused it.
- * Throws when the setting can't be read, so a paused follow-up never goes out by accident.
+ * The 🔔 REPLY text to the owner and the job's contractor, paused and resumed by the owner in Settings. On unless they
+ * paused it. Throws when the setting can't be read.
  */
-export async function quoteFollowupsOn(): Promise<boolean> {
-  return (await readAppSettings()).quote_followups !== false;
+export async function replyAlertsOn(): Promise<boolean> {
+  return (await readAppSettings()).reply_alerts !== false;
 }
 
-export async function setQuoteFollowups(on: boolean): Promise<boolean> {
-  return writeAppSettings({ quote_followups: on });
+export async function setReplyAlerts(on: boolean): Promise<boolean> {
+  return writeAppSettings({ reply_alerts: on });
 }
 
 // ── Routing a lead to the right contractor ──────────────────────────────────

@@ -3,7 +3,7 @@
 // 12 hours are up overnight and the morning run sends it; opened late at night, the evening run does.
 import { customerTextsHeld } from "./clock";
 import { notifyQuoteFollowup } from "./notify";
-import { addAdminEvent, listUnansweredQuotes, markQuoteFollowupSent, quoteFollowupsOn } from "./queries";
+import { addAdminEvent, listUnansweredQuotes, markQuoteFollowupSent } from "./queries";
 import { followupDue, runFollowups, type FollowupTally } from "./quo-core";
 import { recordFoundReply, repliedQuoteIds, replyFinder } from "./quo-replies";
 import { pgAdmin } from "./rest";
@@ -24,24 +24,21 @@ async function opensOf(ids: string[], sinceIso: string): Promise<Map<string, str
   }
 }
 
-export async function sendQuoteFollowups(): Promise<FollowupTally & { off?: true; error?: string }> {
+export async function sendQuoteFollowups(): Promise<FollowupTally & { error?: string }> {
   const none = { sent: 0, paused: 0, deferred: 0 };
   // On a no-text day it waits for the next run instead of the queue, so the check for a reply is always made just
   // before the text goes.
   if (customerTextsHeld()) return none;
   try {
-    const on = await quoteFollowupsOn();
-    const off = on ? {} : { off: true as const };
     const quotes = await listUnansweredQuotes();
-    if (quotes.length === 0) return { ...none, ...off };
+    if (quotes.length === 0) return none;
     const oldest = quotes.reduce((a, q) => (Date.parse(q.quote_sent_at!) < Date.parse(a) ? q.quote_sent_at! : a), quotes[0].quote_sent_at!);
     const opens = await opensOf(quotes.map((q) => q.id), oldest);
     const kind = new Map(quotes.map((q) => [q.id, followupDue(q.quote_sent_at, opens.get(q.id) ?? [], Date.now())]));
-    const tally = await runFollowups<Quote>(quotes.filter((q) => kind.get(q.id)), {
+    return await runFollowups<Quote>(quotes.filter((q) => kind.get(q.id)), {
       replied: repliedQuoteIds,
       findReplies: replyFinder(),
       onReply: recordFoundReply,
-      on,
       send: async (q) => {
         const opened = kind.get(q.id) === "opened";
         const res = await notifyQuoteFollowup(q, opened).catch(() => null);
@@ -50,7 +47,6 @@ export async function sendQuoteFollowups(): Promise<FollowupTally & { off?: true
         return Boolean(res?.ok);
       },
     });
-    return { ...tally, ...off };
   } catch (e) {
     console.error("[quote-followup] failed, nothing more sent", String(e));
     return { ...none, error: String(e) };

@@ -6,7 +6,7 @@ import { SITE_ORIGIN } from "./env";
 import { alertOwner, jobLink, ownerRecipients, sendSms, SMS_PROVIDER } from "./notify";
 import { toE164 } from "./phone";
 import { listQuoNumbers, type QuoNumber } from "./phone-lines";
-import { addAdminEvent, getStaffContactById } from "./queries";
+import { addAdminEvent, getStaffContactById, replyAlertsOn } from "./queries";
 import {
   handleFound,
   handleIncoming,
@@ -116,6 +116,7 @@ const deps = (source: "webhook" | "check"): ReplyDeps<Job> => ({
         `quote_events?type=eq.${EVENT}&quote_id=in.(${ids.join(",")})&select=id,created_at,meta&order=created_at.desc&limit=500`,
       )
     ).map(toReplyEvent),
+  alertsOn: replyAlertsOn,
   alert: alertBoth,
   markSilent: async (eventId, reply, verdict) => {
     await pgAdmin(`quote_events?id=eq.${eventId}`, {

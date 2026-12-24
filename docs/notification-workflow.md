@@ -529,6 +529,10 @@ The quoted text is cut at 100 characters. A text with no words says `(photo)`. I
 Claude can't tell, or can't be reached, you get the alert. The log never keeps what
 the customer said.
 
+**Pausing these alerts.** Settings → **Customer reply alerts** turns the 🔔 REPLY text off
+for you and the contractor until you turn it back on. Everything else keeps working,
+including the follow-up and the reminder below.
+
 **Nobody answered.** 48 hours after a text that needed an answer, if nobody has
 called or texted them from Quo, the OWNER gets one reminder at the next daily run:
 
@@ -543,11 +547,6 @@ Called them from your own phone? Quo can't see that: tap **Handled** on the job 
 Quo reports each text by webhook. In case one is missed, the site also asks Quo, just
 before sending a follow-up, whether that customer has texted since the quote was sent.
 If Quo doesn't answer, the follow-up waits for the next run.
-
-**Pausing follow-ups.** Settings → **Quote follow-ups** stops the follow-up text until
-you turn it back on. Reply alerts and the 48-hour reminder keep going. When you turn it
-back on, unanswered quotes sent or opened in the last two weeks get their one follow-up at the
-next run.
 
 ---
 
