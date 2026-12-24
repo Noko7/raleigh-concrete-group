@@ -661,7 +661,7 @@ const serviceFaqMap: Record<string, FaqItem[]> = {
   "concrete-repair-resurfacing": [
     {
       q: "Can a cracked concrete driveway be repaired?",
-      a: "Often not for long. Cracks that keep widening, or sections that have sunk or heaved, mean the base underneath has failed, and filler or a patch on top won't hold. That's why we replace the driveway on a properly prepared base, and we'll show you what failed so you know why.",
+      a: "Often not for long. Cracks that keep widening, or sections that have sunk or heaved, usually mean the base underneath has moved, and filler or a patch on top won't hold. That's why we replace the driveway on a properly prepared base, and we'll show you what failed so you know why.",
     },
     {
       q: "Is it cheaper to repair or replace a concrete driveway?",

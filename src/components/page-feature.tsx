@@ -72,7 +72,7 @@ function FeatureBody({ feature }: { feature: Feature }) {
 
     case "gallery":
       return (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className={`grid gap-4 ${feature.photos.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
           {feature.photos.map((photo) => (
             <li key={photo.src}>
               <figure className="overflow-hidden rounded-2xl border border-white/10 bg-white/5">
