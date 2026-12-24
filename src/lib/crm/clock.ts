@@ -87,6 +87,24 @@ export function nextSendableAt(at: Date = now()): Date {
   return instantAt(day.y, day.mo, day.d, QUIET_UNTIL_HOUR, 0);
 }
 
+/** The last second of a Raleigh day. */
+export function endOfDay(ymd: string): Date {
+  const [y, mo, d] = ymd.split("-").map(Number);
+  const next = dayAfter(y, mo, d);
+  return new Date(instantAt(next.y, next.mo, next.d, 0, 0).getTime() - 1000);
+}
+
+/** "2027-01-07" -> "Thu, Jan 7, 2027". The same on the server and on any phone. */
+export function prettyYmd(ymd: string): string {
+  return new Date(`${ymd}T00:00:00Z`).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 function dayAfter(y: number, mo: number, d: number): { y: number; mo: number; d: number } {
   const t = new Date(Date.UTC(y, mo - 1, d + 1));
   return { y: t.getUTCFullYear(), mo: t.getUTCMonth() + 1, d: t.getUTCDate() };
