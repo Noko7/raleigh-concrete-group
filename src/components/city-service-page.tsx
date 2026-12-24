@@ -16,6 +16,7 @@ import {
   galleryImages,
   getCityServiceContent,
   getService,
+  localBlurb,
   type LocationKey,
   serviceSingular,
 } from "@/lib/site-data";
@@ -51,7 +52,7 @@ export function CityServicePage({
             description: service.blurb,
             slug: service.slug,
             url: `/${locationKey}/${slug}`,
-            image: service.image,
+            image: content.image,
           }),
           breadcrumbSchema([
             { name: "Home", path: "/" },
@@ -100,7 +101,7 @@ export function CityServicePage({
               ) : (
                 <div className="overflow-hidden rounded-2xl border border-white/10">
                   <Image
-                    src={service.image}
+                    src={content.image}
                     alt={`${serviceSingular(service)} project in ${city}, NC`}
                     width={1000}
                     height={750}
@@ -180,7 +181,7 @@ export function CityServicePage({
                     key={other.slug}
                     href={`/${locationKey}/${other.slug}`}
                     title={`${other.name} in ${city}`}
-                    blurb={other.blurb}
+                    blurb={localBlurb(other.blurb, city)}
                   />
                 ))}
               </div>
@@ -194,7 +195,7 @@ export function CityServicePage({
               </h2>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {otherServicesElsewhere.map((other) => (
-                  <ServiceCard key={other.slug} href={`/services/${other.slug}`} title={other.name} blurb={other.blurb} />
+                  <ServiceCard key={other.slug} href={`/services/${other.slug}`} title={other.name} blurb={localBlurb(other.blurb, city)} />
                 ))}
               </div>
             </>

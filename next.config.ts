@@ -67,6 +67,18 @@ const nextConfig: NextConfig = {
       // working. Old links and search results land on the home page, where
       // every Get Free Quote button opens the one form that is maintained.
       { source: "/estimate", destination: "/", permanent: true },
+      // Renamed 24 Dec: the business doesn't resurface, so the word came out of these URLs. Permanent, so Google
+      // moves the old URLs' standing to the new ones.
+      {
+        source: "/services/concrete-repair-resurfacing",
+        destination: "/services/concrete-driveway-repair",
+        permanent: true,
+      },
+      {
+        source: "/services/commercial-concrete-repair-resurfacing",
+        destination: "/services/commercial-concrete-repair",
+        permanent: true,
+      },
     ];
   },
   images: {

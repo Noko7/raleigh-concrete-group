@@ -10,10 +10,11 @@ import { SiteHeader } from "@/components/site-header";
 import { breadcrumbSchema, faqSchema, serviceSchema } from "@/lib/seo";
 import {
   coreServices,
-  isCityServicePair,
   galleryImages,
   getLocationFaqs,
+  isCityServicePair,
   links,
+  localBlurb,
   locations,
   testimonials,
   type LocationKey,
@@ -133,7 +134,7 @@ export function LocationPage({ locationKey }: LocationPageProps) {
                   key={service.slug}
                   href={hasCityPage ? `/${location.key}/${service.slug}` : `/services/${service.slug}`}
                   title={hasCityPage ? `${service.name} in ${location.city}` : service.name}
-                  blurb={service.blurb}
+                  blurb={localBlurb(service.blurb, location.city)}
                   featured
                 />
               );

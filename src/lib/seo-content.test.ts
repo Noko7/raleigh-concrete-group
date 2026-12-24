@@ -12,6 +12,8 @@ import {
   getCityServiceContent,
   getServiceFaqs,
   isCityServicePair,
+  localBlurb,
+  locations,
   residentialNav,
   services,
 } from "./site-data.ts";
@@ -29,13 +31,33 @@ test("every service has a title of at most 60 characters and a description of at
   }
 });
 
+test("city and city-service pages have a description Google shows whole", () => {
+  for (const p of cityServicePairs) {
+    const d = getCityServiceContent(p.location, p.service)!.metaDescription;
+    assert.ok(d.length >= 110 && d.length <= 155, `${p.location}/${p.service} description is ${d.length} chars`);
+  }
+  for (const l of Object.values(locations)) {
+    const d = l.metaDescription ?? l.description;
+    assert.ok(d.length >= 110 && d.length <= 155, `${l.key} description is ${d.length} chars`);
+  }
+});
+
+test("a service card on another city's page doesn't say Raleigh", () => {
+  for (const s of services) assert.doesNotMatch(localBlurb(s.blurb, "Cary"), /\bin Raleigh\b/, s.slug);
+  assert.equal(localBlurb("Walls in Raleigh and across the Triangle.", "Cary"), "Walls in Cary and across the Triangle.");
+});
+
 test("no two pages share a title or a description", () => {
   const titles = [
     ...services.map((s) => s.metaTitle),
     ...cityServicePairs.map((p) => getCityServiceContent(p.location, p.service)!.metaTitle),
   ];
   assert.equal(new Set(titles).size, titles.length);
-  const descriptions = services.map((s) => s.metaDescription);
+  const descriptions = [
+    ...services.map((s) => s.metaDescription),
+    ...cityServicePairs.map((p) => getCityServiceContent(p.location, p.service)!.metaDescription),
+    ...Object.values(locations).map((l) => l.metaDescription ?? l.description),
+  ];
   assert.equal(new Set(descriptions).size, descriptions.length);
 });
 
@@ -76,16 +98,18 @@ test("no price figures in titles, descriptions or page sections", () => {
 });
 
 // The owner's rules for what the site says: no lifting, no crack sealing, no resurfacing, no ADA claims, no
-// supplier names or catalogs. URLs are left out: two slugs still contain "resurfacing" on purpose.
+// supplier names or catalogs, and no claims nobody has confirmed (cheaper than stone, top-rated, settle-proof,
+// bidding to spec sections). URLs included.
 test("public copy never offers what the business doesn't do", () => {
   const copy = JSON.stringify([
-    services.map(({ slug: _slug, ...rest }) => rest),
+    services,
     services.map((s) => getServiceFaqs(s.slug)),
     cityServicePairs.map((p) => {
       const { service: _service, locationKey: _key, ...page } = getCityServiceContent(p.location, p.service)!;
       return page;
     }),
     Object.values(pageFeatures),
+    Object.values(locations),
     [...residentialNav, ...commercialNav].map((n) => n.label),
   ]);
   for (const banned of [
@@ -96,6 +120,8 @@ test("public copy never offers what the business doesn't do", () => {
     /seal(s|ing|ed)? (the |your )?cracks?\b|crack seal/i,
     /\bADA\b/,
     /sika|ashlar/i,
+    /fraction of the|price tag|top-rated|settle-proof|cool-deck/i,
+    /spec sections?|line by line|03 30 00|general contractor/i,
   ]) {
     assert.doesNotMatch(copy, banned);
   }

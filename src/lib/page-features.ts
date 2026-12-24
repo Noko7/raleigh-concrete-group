@@ -26,6 +26,7 @@ export type FeatureCards = {
   heading: string;
   lead: string;
   cards: { title: string; body: string }[];
+  links?: { label: string; href: string }[];
 };
 
 export type PageFeature = FeatureTable | FeatureGallery | FeatureCards;
@@ -50,16 +51,16 @@ export const pageFeatures: Record<string, PageFeature> = {
     kind: "gallery",
     heading: "Stamped Concrete Colors & Patterns",
     lead: "Every stamped job gets the pattern and colors you pick, matched to your house.",
-    // Not here: the star-inlay driveway, already this page's hero photo.
+    // Not here: the gray squared-stone patio, already this page's hero photo.
     photos: [
-      { src: "/images/decorative_stampted_back_patio.png", caption: "Gray squared-stone patio with a dark border" },
       { src: "/images/stamped_patio.png", caption: "Dark gray flagstone-look patio" },
       { src: "/images/stampted_patio_2.png", caption: "Round patio in a fan pattern" },
       { src: "/images/decorative_stamped_back_porch.png", caption: "Tan flagstone-look back patio" },
+      { src: "/images/decorative_stamped_driveway.png", caption: "Driveway with a star inlay" },
     ],
   },
 
-  "/services/concrete-repair-resurfacing": {
+  "/services/concrete-driveway-repair": {
     kind: "table",
     heading: "Can a Cracked Driveway Be Repaired?",
     lead: "Often not for long: spreading cracks and sunken sections usually mean the base under the slab has moved, and replacement is the longer-lasting fix.",
@@ -86,17 +87,38 @@ export const pageFeatures: Record<string, PageFeature> = {
 
   "/services/commercial-flatwork": {
     kind: "cards",
-    heading: "For General Contractors & Property Managers",
-    lead: "We price commercial flatwork against your drawings and spec, and schedule it around the people using the site.",
+    heading: "For Property Managers & HOAs",
+    lead: "Commercial flatwork scoped in writing and scheduled around the people using the site.",
     cards: [
       {
-        title: "Priced to Your Spec",
-        body: "Send the drawings and the concrete spec sections, usually 03 30 00 Cast-in-Place Concrete and 32 13 13 Concrete Paving, and the quote follows them line by line.",
+        title: "A Written Quote",
+        body: "Every commercial job starts with a free written quote for the work, so you know what's included before anyone breaks ground.",
       },
       {
         title: "Access Kept Open",
-        body: "Pours are phased so entrances, parking and loading stay usable, and you get the schedule in writing before work starts.",
+        body: "Staging, pours and cure time are planned in phases so entrances and parking stay usable wherever the site allows.",
       },
     ],
+  },
+
+  "/services/concrete-removal-replacement": {
+    kind: "cards",
+    heading: "What a Tear-Out and Re-Pour Includes",
+    lead: "One crew handles the whole job, from breaking up the old slab to the final cleanup.",
+    cards: [
+      {
+        title: "Demo & Haul-Off",
+        body: "The old concrete is broken up, loaded out and hauled away, so nothing is left on your property.",
+      },
+      {
+        title: "Base & Drainage",
+        body: "The base is re-graded and compacted and drainage is fixed before the new pour, so the new slab doesn't fail the way the old one did.",
+      },
+      {
+        title: "Fresh Pour",
+        body: "A new slab is formed, poured and finished on the prepared base, then the site is cleaned up.",
+      },
+    ],
+    links: [{ label: "Concrete driveway replacement in Raleigh", href: "/raleigh/concrete-driveways" }],
   },
 };
