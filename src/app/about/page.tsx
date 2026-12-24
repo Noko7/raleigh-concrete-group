@@ -10,7 +10,7 @@ import {
 } from "@/lib/site-data";
 
 export const metadata: Metadata = {
-  title: "About Raleigh Concrete Group | Local Concrete Contractor",
+  title: { absolute: "About Raleigh Concrete Group | Local Concrete Contractor" },
   description:
     "Raleigh Concrete Group is a locally run concrete contractor serving Raleigh and the Triangle since 2020, with 20+ years of combined crew experience, honest pricing and clean job sites.",
   alternates: { canonical: "/about" },

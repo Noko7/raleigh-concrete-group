@@ -39,6 +39,13 @@ export type Service = {
   singular?: string;
   navLabel: string;
   group: ServiceGroup;
+  // The whole <title>, brand suffix included: it is rendered with `absolute`. At most 60 characters, and no
+  // "Raleigh NC" when a /raleigh/<slug> page exists (that page owns the phrase). seo-content.test.ts checks both.
+  metaTitle: string;
+  // 155 characters at most, so Google shows it whole.
+  metaDescription: string;
+  // The search phrase as the page's H1. Omitted when a /raleigh/<slug> page exists, for the same reason.
+  h1?: string;
   blurb: string;
   intro: string;
   bullets: string[];
@@ -57,6 +64,9 @@ export const services: Service[] = [
     singular: "Concrete Driveway",
     navLabel: "Driveways",
     group: "core",
+    metaTitle: "Concrete Driveway Installation | Raleigh Concrete Group",
+    metaDescription:
+      "New concrete driveways and full tear-out replacements: reinforced slabs on a compacted base, broom or exposed-aggregate finish. Free written quote.",
     blurb:
       "New concrete driveway installation and replacement in Raleigh, built to handle daily use and NC weather.",
     intro:
@@ -80,6 +90,9 @@ export const services: Service[] = [
     singular: "Retaining Wall",
     navLabel: "Retaining Walls",
     group: "core",
+    metaTitle: "Retaining Wall Contractor | Raleigh Concrete Group",
+    metaDescription:
+      "Block and poured concrete retaining walls with gravel backfill and drainage built in, so the wall doesn't lean or fail. Free on-site assessment.",
     blurb:
       "Engineered concrete and block retaining walls for grading, drainage and erosion control in Raleigh and across the Triangle.",
     intro:
@@ -99,6 +112,10 @@ export const services: Service[] = [
     singular: "Paver Patio",
     navLabel: "Paver Patios",
     group: "core",
+    metaTitle: "Paver Patio Installation Raleigh NC | Free Design & Quote",
+    metaDescription:
+      "Custom paver patios in Raleigh in hundreds of styles and colors, with fire pit and seating wall options, laid on a compacted base. Free design and quote.",
+    h1: "Paver Patios in Raleigh, NC",
     blurb:
       "Custom paver patios and outdoor living spaces in Raleigh that add curb appeal and value, in a wide range of styles and colors.",
     intro:
@@ -106,7 +123,7 @@ export const services: Service[] = [
     bullets: [
       "Hundreds of paver styles and colors",
       "Patios, fire pit areas and seating walls",
-      "Built on a solid, settle-proof base",
+      "Built on a properly compacted base",
       "Free design and quote",
     ],
     image: "/images/pavers_patio_cobble_finished.jpeg",
@@ -123,6 +140,9 @@ export const services: Service[] = [
     singular: "Concrete Patio",
     navLabel: "Concrete Patios",
     group: "core",
+    metaTitle: "Concrete Patio Installation | Raleigh Concrete Group",
+    metaDescription:
+      "Poured concrete patios in broom, smooth, exposed-aggregate or stamped finishes, built flat and square and usually poured in one to two days. Free quote.",
     blurb:
       "Poured, stamped or broom-finished concrete patios in Raleigh, built flat, square and to last.",
     intro:
@@ -142,6 +162,10 @@ export const services: Service[] = [
     singular: "Walkway & Sidewalk",
     navLabel: "Walkways",
     group: "core",
+    metaTitle: "Concrete Walkways & Sidewalks Raleigh NC | Free Quote",
+    metaDescription:
+      "Concrete and paver walkways, front walks and sidewalks in Raleigh, built level and matched to your existing concrete. Most pour in a day. Free quote.",
+    h1: "Walkways & Sidewalks in Raleigh, NC",
     blurb:
       "Concrete and paver walkways, paths and sidewalks in Raleigh that are safe, level and tied into your landscape.",
     intro:
@@ -160,10 +184,13 @@ export const services: Service[] = [
     name: "Stamped & Decorative Concrete",
     navLabel: "Stamped",
     group: "core",
+    metaTitle: "Stamped & Decorative Concrete | Raleigh Concrete Group",
+    metaDescription:
+      "Stamped, colored and textured concrete that looks like slate, flagstone or brick, in custom colors for patios, walkways and pool decks. Free quote.",
     blurb:
-      "Stamped, colored and textured concrete in Raleigh that mimics stone or brick for a fraction of the cost.",
+      "Stamped, colored and textured concrete in Raleigh with the look of stone, slate or brick.",
     intro:
-      "Want the look of natural stone or brick without the price tag? Stamped and decorative concrete gives you that high-end finish for a fraction of the cost. We stamp, color and texture concrete across Raleigh for patios, walkways and pool decks.",
+      "Want the look of natural stone or brick on a poured slab? Stamped and decorative concrete gives you that finish. We stamp, color and texture concrete across Raleigh for patios, walkways and pool decks.",
     bullets: [
       "Stone, slate and brick patterns",
       "Custom colors and borders",
@@ -180,6 +207,10 @@ export const services: Service[] = [
     singular: "Concrete Slab & Flatwork",
     navLabel: "Slabs & Flatwork",
     group: "concrete",
+    metaTitle: "Concrete Slabs Raleigh NC | Garage, Shed & AC Pads",
+    metaDescription:
+      "Garage pads, shed and AC pads, footings and equipment slabs in Raleigh, poured flat and square on a prepared base and reinforced for the load. Free quote.",
+    h1: "Concrete Slabs in Raleigh, NC",
     blurb:
       "Garage pads, shed and AC pads, foundations and equipment slabs poured flat and to spec in Raleigh.",
     intro:
@@ -198,6 +229,10 @@ export const services: Service[] = [
     name: "Concrete Removal & Replacement",
     navLabel: "Removal & Replacement",
     group: "concrete",
+    metaTitle: "Concrete Removal & Replacement Raleigh NC",
+    metaDescription:
+      "Cracked or sinking concrete in Raleigh torn out, hauled off and re-poured on a proper base: driveways, patios and walkways. One crew, one written price.",
+    h1: "Concrete Removal & Replacement in Raleigh, NC",
     blurb:
       "We demo old, cracked concrete and re-pour fresh, durable surfaces across Raleigh.",
     intro:
@@ -216,18 +251,24 @@ export const services: Service[] = [
     },
   },
   {
-    slug: "concrete-repair-resurfacing",
-    name: "Concrete Repair & Resurfacing",
-    navLabel: "Repair & Resurfacing",
+    slug: "concrete-driveway-repair",
+    name: "Concrete Driveway Repair",
+    // The quote box reads "Get Your Free Driveway Replacement Quote": replacement is what this page offers.
+    singular: "Driveway Replacement",
+    navLabel: "Driveway Repair",
     group: "concrete",
+    metaTitle: "Concrete Driveway Repair Raleigh NC | Repair or Replace?",
+    metaDescription:
+      "Cracked or sinking driveway in Raleigh? Patches rarely last over a failed base. See when full replacement is the real fix, then get a free written quote.",
+    h1: "Concrete Driveway Repair in Raleigh, NC",
     blurb:
-      "Fix cracks, settling and worn concrete in Raleigh without a full tear-out.",
+      "Cracked, sinking or crumbling driveway in Raleigh? A straight answer on what failed, and a replacement built to last.",
     intro:
-      "Not every tired slab needs to be ripped out. We repair cracks, lift settling concrete and resurface worn surfaces across Raleigh, so your concrete looks new for a lot less than full replacement.",
+      "Many cracked driveways are past patching. Spreading cracks and sunken sections usually mean the base underneath has moved, and filler on top doesn't fix that. We'll show you what failed and why, then tear the old slab out, fix the base and drainage, and re-pour.",
     bullets: [
-      "Crack and joint repair",
-      "Resurfacing and overlays",
-      "No full tear-out needed",
+      "Straight answer on what failed and why",
+      "Full tear-out and haul-off",
+      "Base and drainage fixed before the new pour",
       "Free quote",
     ],
     image: "/images/after_cracked_concrete_driveway.png",
@@ -239,6 +280,10 @@ export const services: Service[] = [
     singular: "Pool Deck",
     navLabel: "Pool Decks",
     group: "concrete",
+    metaTitle: "Pool Deck Installation Raleigh NC | Concrete & Pavers",
+    metaDescription:
+      "Pool decks in Raleigh in stamped or broom-finished concrete or pavers, with slip-aware finishes and lighter colors that stay cooler underfoot. Free quote.",
+    h1: "Pool Decks in Raleigh, NC",
     blurb:
       "Concrete and paver pool decking in Raleigh that stays cool, safe and slip-aware.",
     intro:
@@ -246,7 +291,7 @@ export const services: Service[] = [
     bullets: [
       "Poured concrete or pavers",
       "Stamped and textured finishes",
-      "Slip-aware surfaces and cool-deck colors",
+      "Textured finishes and lighter colors",
       "Free quote",
     ],
     image: "/images/pool_deck_pavers_gray.jpeg",
@@ -257,6 +302,10 @@ export const services: Service[] = [
     name: "Commercial Flatwork",
     navLabel: "Commercial",
     group: "concrete",
+    metaTitle: "Commercial Concrete Contractor Raleigh NC | HOAs & Managers",
+    metaDescription:
+      "Commercial concrete flatwork in Raleigh for HOAs and property managers: sidewalks, parking and approach slabs, poured in phases so access stays open.",
+    h1: "Commercial Concrete Contractor in Raleigh, NC",
     blurb:
       "Concrete flatwork for HOAs, property managers and small commercial properties in Raleigh and the Triangle.",
     intro:
@@ -264,7 +313,7 @@ export const services: Service[] = [
     bullets: [
       "Sidewalks and walkways",
       "Parking and approach slabs",
-      "ADA-aware ramps and pads",
+      "Pours phased to keep access open",
       "Free quote",
     ],
     image: "/images/walkway_entryway-commercial.png",
@@ -276,6 +325,10 @@ export const services: Service[] = [
     singular: "Commercial Sidewalk & Walkway",
     navLabel: "Commercial Walkways",
     group: "concrete",
+    metaTitle: "Commercial Sidewalk Contractor Raleigh NC",
+    metaDescription:
+      "Commercial sidewalks and entry walks in Raleigh for office, retail, medical and HOA properties, sequenced so foot traffic keeps moving. Free quote.",
+    h1: "Commercial Sidewalks in Raleigh, NC",
     blurb:
       "Commercial sidewalk and entry walkway concrete for offices, retail and medical properties across Raleigh.",
     intro:
@@ -295,6 +348,10 @@ export const services: Service[] = [
     singular: "Commercial Parking & Approach Slab",
     navLabel: "Parking Slabs",
     group: "concrete",
+    metaTitle: "Commercial Parking & Approach Slabs Raleigh NC",
+    metaDescription:
+      "Approach slabs and parking-area concrete in Raleigh for commercial and multi-unit properties, poured in phases so access stays open. Free estimate.",
+    h1: "Parking & Approach Slabs in Raleigh, NC",
     blurb:
       "Approach slabs and parking-area concrete for commercial properties and multi-unit communities.",
     intro:
@@ -313,6 +370,10 @@ export const services: Service[] = [
     name: "Commercial Concrete Removal & Replacement",
     navLabel: "Commercial Replacement",
     group: "concrete",
+    metaTitle: "Commercial Concrete Replacement Raleigh NC",
+    metaDescription:
+      "Failed commercial concrete in Raleigh demoed, hauled off and re-poured with proper base prep and reinforcement: walkways, slabs and loading zones.",
+    h1: "Commercial Concrete Replacement in Raleigh, NC",
     blurb:
       "Demo and replacement of failed commercial concrete with proper base prep and clean site turnover.",
     intro:
@@ -327,17 +388,21 @@ export const services: Service[] = [
     showcaseImage: "/images/commercial-entryway-clean.png",
   },
   {
-    slug: "commercial-concrete-repair-resurfacing",
-    name: "Commercial Concrete Repair & Resurfacing",
+    slug: "commercial-concrete-repair",
+    name: "Commercial Concrete Repair",
     navLabel: "Commercial Repair",
     group: "concrete",
+    metaTitle: "Commercial Concrete Repair Raleigh NC | Cracks & Patching",
+    metaDescription:
+      "Commercial concrete crack repair and patching in Raleigh that extends slab life without a full replacement. Fast response for property managers.",
+    h1: "Commercial Concrete Repair in Raleigh, NC",
     blurb:
-      "Commercial crack repair, patching and resurfacing to extend slab life without full replacement.",
+      "Commercial crack repair and patching to extend slab life without full replacement.",
     intro:
-      "Not every commercial slab needs to be replaced. We repair cracks, patch damaged sections and resurface worn concrete so your property stays safe, presentable and functional.",
+      "Not every commercial slab needs to be replaced. We repair cracks and patch damaged sections so your property stays safe, presentable and functional.",
     bullets: [
       "Crack and joint stabilization",
-      "Targeted patching and resurfacing",
+      "Targeted patching of damaged sections",
       "Cost-effective life-extension options",
       "Fast commercial response",
     ],
@@ -351,13 +416,17 @@ export const services: Service[] = [
     singular: "Paver Driveway",
     navLabel: "Paver Driveways",
     group: "hardscaping",
+    metaTitle: "Paver Driveway Installation Raleigh NC | Free Quote",
+    metaDescription:
+      "Custom paver driveways in Raleigh on a compacted base with edge restraints, built for daily traffic. A damaged paver resets instead of patching.",
+    h1: "Paver Driveways in Raleigh, NC",
     blurb:
       "Custom paver driveways in Raleigh that add serious curb appeal and stand up to daily use.",
     intro:
       "A paver driveway is a statement. We design and install custom paver driveways across Raleigh that turn heads and hold up to everyday use, with a base built to last.",
     bullets: [
       "Premium paver styles",
-      "Settle-proof base",
+      "Compacted base",
       "Edge restraints for clean lines",
       "Free quote",
     ],
@@ -370,6 +439,10 @@ export const services: Service[] = [
     singular: "Paver Walkway & Pathway",
     navLabel: "Paver Walkways",
     group: "hardscaping",
+    metaTitle: "Paver Walkways & Garden Paths Raleigh NC",
+    metaDescription:
+      "Paver front walks and garden paths in Raleigh in hundreds of styles, laid on a solid base so they stay flat and even for years. Free written quote.",
+    h1: "Paver Walkways in Raleigh, NC",
     blurb:
       "Paver walkways and garden pathways in Raleigh that connect your space and look great doing it.",
     intro:
@@ -377,7 +450,7 @@ export const services: Service[] = [
     bullets: [
       "Front walks and garden paths",
       "Hundreds of paver options",
-      "Flat, even, settle-proof",
+      "Laid flat and even",
       "Free quote",
     ],
     image: "/images/pavers_walkway_curved_side_yard.jpeg",
@@ -388,6 +461,10 @@ export const services: Service[] = [
     name: "Hardscape & Paver Installation",
     navLabel: "Hardscaping",
     group: "hardscaping",
+    metaTitle: "Hardscaping & Paver Contractor Raleigh NC",
+    metaDescription:
+      "Full hardscape and paver installation in Raleigh: patios, walls, walkways, fire pits and outdoor living, designed and built by one crew. Free design.",
+    h1: "Hardscaping in Raleigh, NC",
     blurb:
       "Full-service hardscape and paver installation in Raleigh: patios, walls, walkways and outdoor living.",
     intro:
@@ -407,6 +484,10 @@ export const services: Service[] = [
     singular: "Steps & Stoop",
     navLabel: "Steps & Stoops",
     group: "hardscaping",
+    metaTitle: "Concrete & Paver Steps and Stoops Raleigh NC",
+    metaDescription:
+      "Concrete and paver steps, front stoops and landings in Raleigh with safe, even risers, tied into your walkway or porch. Free written quote.",
+    h1: "Steps & Stoops in Raleigh, NC",
     blurb:
       "Concrete and paver steps, stoops and landings in Raleigh, built safe, level and to code.",
     intro:
@@ -426,6 +507,10 @@ export const services: Service[] = [
     singular: "Seating Wall & Fire Pit",
     navLabel: "Fire Pits",
     group: "hardscaping",
+    metaTitle: "Fire Pits & Seating Walls Raleigh NC | Paver Hardscape",
+    metaDescription:
+      "Paver seating walls and wood or gas fire pits in Raleigh, matched to your patio so the backyard becomes the place everyone gathers. Free quote.",
+    h1: "Fire Pits & Seating Walls in Raleigh, NC",
     blurb:
       "Paver seating walls and fire pits in Raleigh that make your patio the place everyone gathers.",
     intro:
@@ -444,6 +529,10 @@ export const services: Service[] = [
     name: "Landscape Curbing",
     navLabel: "Curbing",
     group: "hardscaping",
+    metaTitle: "Concrete Landscape Curbing Raleigh NC | Bed Edging",
+    metaDescription:
+      "Continuous concrete landscape curbing in Raleigh: crisp, mower-friendly bed edges in a range of profiles, colors and stamps that outlast plastic.",
+    h1: "Landscape Curbing in Raleigh, NC",
     blurb:
       "Concrete landscape curbing in Raleigh for clean, mower-friendly bed edges that last.",
     intro:
@@ -490,7 +579,7 @@ const serviceFaqMap: Record<string, FaqItem[]> = {
     },
     {
       q: "Should I repair or replace my concrete driveway?",
-      a: "If you have isolated cracks or surface wear, resurfacing or repair is often enough. Once you see widespread cracking, sinking sections, or a failing base, a full tear-out and re-pour is the longer-lasting fix. We'll tell you honestly which one your driveway needs.",
+      a: "Once you see cracks that keep growing, sinking sections or crumbling edges, the base under the slab has failed, and a full tear-out and re-pour on a new base is the fix that lasts. We'll look at it and show you what failed.",
     },
     {
       q: "How thick should a concrete driveway be?",
@@ -569,10 +658,30 @@ const serviceFaqMap: Record<string, FaqItem[]> = {
       a: "Yes. We replace and rebuild steps, stoops and landings on their own, and we can tie the finish into your existing walkway or porch so it looks like it was always there.",
     },
   ],
-  "concrete-repair-resurfacing": [
+  "concrete-driveway-repair": [
     {
-      q: "When is concrete repair worth it instead of replacement?",
-      a: "If the slab is structurally sound with surface cracks, spalling or worn finish, resurfacing restores the look for less than a full replacement. Once the base has failed or sections are sinking, replacement is the better long-term call. We'll give you a straight answer after we look at it.",
+      q: "Can a cracked concrete driveway be repaired?",
+      a: "Often not for long. Cracks that keep widening, or sections that have sunk or heaved, usually mean the base underneath has moved, and filler or a patch on top won't hold. That's why we replace the driveway on a properly prepared base, and we'll show you what failed so you know why.",
+    },
+    {
+      q: "Is it cheaper to repair or replace a concrete driveway?",
+      a: "A repair costs less up front, but a patch over a failed base often fails again, and then the replacement still has to happen. We'll quote the replacement in writing so you can weigh it against patching.",
+    },
+  ],
+  "commercial-flatwork": [
+    {
+      q: "What commercial concrete work do you take on?",
+      a: "Sidewalks and entry walks, parking and approach slabs, and removal and replacement of failed concrete for HOAs, property managers and small commercial properties across Raleigh and the Triangle.",
+    },
+  ],
+  "commercial-concrete-repair": [
+    {
+      q: "When is commercial concrete repair enough, and when does it need replacing?",
+      a: "Repair is enough when the slab is still sound and the damage is limited to cracks, joints or a few broken sections. Where large areas have settled or broken up, we'll tell you replacement is the better spend.",
+    },
+    {
+      q: "Can repairs be done while the property stays open?",
+      a: "Usually. Repairs are planned section by section so entrances and parking stay usable wherever the site allows.",
     },
   ],
   "paver-driveways": [
@@ -604,6 +713,7 @@ export type CityServiceContent = {
   metaTitle: string;
   metaDescription: string;
   heading: string;
+  image: string;
   paragraphs: string[];
   projectExample: string | null;
   faqs: FaqItem[];
@@ -611,20 +721,30 @@ export type CityServiceContent = {
 
 // The single source of truth for which /[city]/[service] URLs exist, keyed `${locationKey}/${slug}`. Each
 // entry has unique copy: shared template text gets pages de-indexed.
-// Pairs are chosen from demand (docs/seo.md, Search Console). Raleigh's are the P1 targets; see
-// SLUGS_WITH_OWN_RALEIGH_PAGE in src/app/services/[service]/page.tsx for how that page avoids competing.
+// Pairs are chosen from demand (docs/seo.md, Search Console). Raleigh's are the P1 targets; their /services
+// pages keep "Raleigh NC" out of the title and H1 so the two don't compete (seo-content.test.ts).
 // Projects are framed as "typical" so nothing claims a specific customer, and local rules end with "we'll
 // confirm what yours needs": we are not the permitting authority.
 type PriorityContent = {
   intro: string[];
   projectExample: string;
   faqs: FaqItem[];
-  /** Overrides the generic `<service> in <city>, NC. <service blurb>` default. */
-  metaDescription?: string;
+  /** Required: a fallback built from the service blurb said "in Raleigh" on other cities' pages. 155 chars max. */
+  metaDescription: string;
+  /** The whole <title>, brand included. Defaults to `<service> in <city>, NC | Raleigh Concrete Group`. */
+  metaTitle?: string;
+  /** Defaults to `<service> in <city>, NC`. */
+  heading?: string;
+  /** Defaults to the service's image. */
+  image?: string;
 };
 
 const cityServiceLocalContent: Record<string, PriorityContent> = {
   "raleigh/concrete-driveways": {
+    metaTitle: "Concrete Driveway Replacement Raleigh NC | Free Estimates",
+    heading: "Concrete Driveway Replacement in Raleigh, NC",
+    metaDescription:
+      "Concrete driveway replacement in Raleigh: tear-out, base and drainage fixed, reinforced re-pour. Free written estimate priced on your square footage.",
     intro: [
       "Raleigh driveways take a beating, from daily traffic and brutal summer heat to the red clay soil that shifts under a poorly prepped slab. We pour and replace concrete driveways all over Raleigh, from the older homes around Five Points and Midtown to the newer builds out in Brier Creek and North Raleigh.",
       "A lot of the driveways we replace in established Raleigh neighborhoods are 30 to 50 years old: too thin, too narrow, and cracked from tree roots and decades of freeze-thaw. We tear them out, fix the base and drainage, and pour a properly reinforced four-inch slab (thicker where you park heavier vehicles) so the new driveway actually outlasts the old one.",
@@ -647,6 +767,8 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
     ],
   },
   "raleigh/concrete-patios": {
+    metaDescription:
+      "Concrete patios in Raleigh poured flat and square in broom, exposed-aggregate or stamped finishes, graded to drain off clay soil. Free written quote.",
     intro: [
       "A concrete patio is the easiest way to turn an unused Raleigh backyard into real living space. We pour patios for homeowners from Midtown and Five Points to the newer neighborhoods around Brier Creek and North Raleigh, with broom, smooth, exposed-aggregate or stamped finishes to match the house.",
       "Raleigh's clay-heavy soil holds water, so drainage and base prep are everything with a patio. We grade the pad to pull water away from your foundation and pour a properly jointed slab that won't pond or crack through our hot summers and the occasional hard freeze.",
@@ -669,12 +791,18 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
     ],
   },
   "raleigh/stamped-decorative-concrete": {
+    metaTitle: "Stamped Concrete Patio Raleigh NC | Patterns & Colors",
+    heading: "Stamped Concrete Patios in Raleigh, NC",
+    // A patio, not the service's star-inlay driveway, under a "Patios" heading.
+    image: "/images/decorative_stampted_back_patio.png",
+    metaDescription:
+      "Stamped concrete patios in Raleigh in the pattern and colors you pick, from flagstone to slate looks, sealed for NC sun. See recent work. Free quote.",
     intro: [
-      "Stamped concrete gives Raleigh homeowners the look of stone, brick or slate for a fraction of what those materials cost to install. We pour and stamp patios, walkways, porches and pool decks across Raleigh, from Five Points bungalows to new construction in Brier Creek.",
+      "Stamped concrete gives Raleigh homeowners the look of stone, brick or slate on a poured concrete slab. We pour and stamp patios, walkways, porches and pool decks across Raleigh, from Five Points bungalows to new construction in Brier Creek.",
       "We work with a wide range of patterns and color combinations, and we seal every stamped surface so it stands up to Raleigh's UV-heavy summers. On walkways and pool decks we mix a non-slip additive into the sealer so the surface stays safe when it's wet.",
     ],
     projectExample:
-      "A typical Raleigh stamped project is a back patio done in an ashlar-slate or seamless-stone pattern with a contrasting border band, then sealed, over a couple of days. We also do stamped front entries and walkways in older neighborhoods like Five Points and Midtown where homeowners want a high-end look that still suits the house.",
+      "A typical Raleigh stamped project is a back patio done in a squared slate look or a stone texture with a contrasting border band, then sealed, over a couple of days. We also do stamped front entries and walkways in older neighborhoods like Five Points and Midtown where homeowners want a high-end look that still suits the house.",
     faqs: [
       {
         q: "How long does stamped concrete last in Raleigh?",
@@ -691,6 +819,8 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
     ],
   },
   "raleigh/retaining-walls": {
+    metaDescription:
+      "Block and poured concrete retaining walls in Raleigh with drainage built in, for sloped lots and red clay soil. Free on-site assessment and written quote.",
     intro: [
       "Plenty of Raleigh lots are anything but flat, and a well-built retaining wall is what keeps a sloped yard usable and your soil where it belongs. We build engineered concrete and segmental block retaining walls across Raleigh, from the rolling lots in North Raleigh to hillside properties near Five Points and Midtown.",
       "The walls that fail are the ones with bad drainage behind them, especially in Raleigh's clay soil that holds water and pushes hard against a wall. We build in gravel backfill, drainage and proper reinforcement, and we'll tell you up front if your wall height needs a permit or engineering.",
@@ -714,6 +844,8 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
   },
 
   "cary/concrete-driveways": {
+    metaDescription:
+      "Concrete driveway replacement in Cary, from Preston to West Cary, built to HOA guidelines on a properly prepped base for clay soil. Free written quote.",
     intro: [
       "Cary's master-planned neighborhoods come with high standards, and a cracked or stained driveway stands out fast. We replace and pour concrete driveways across Cary, from Preston and MacGregor Downs to Amberly, Highcroft and West Cary, with clean finishes that fit the neighborhood.",
       "Many Cary communities have HOA guidelines on driveway materials and finishes, so we match what's approved and keep the work tidy from tear-out to final cleanup. Proper base prep on Cary's clay soil keeps the new slab from cracking the way the old one did.",
@@ -731,11 +863,13 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
       },
       {
         q: "Should I repair or replace my Cary driveway?",
-        a: "Isolated cracks or surface wear can often be repaired or resurfaced. Widespread cracking, sinking sections or a failing base call for a full replacement. We'll give you a straight answer after we look.",
+        a: "Spreading cracks, sinking sections or a failing base call for a full replacement; a patch over a failed base doesn't last. We'll give you a straight answer after we look at it.",
       },
     ],
   },
   "cary/concrete-patios": {
+    metaDescription:
+      "Concrete patios in Cary in broom to stamped finishes, graded to drain away from the house and built to HOA guidelines where they apply. Free written quote.",
     intro: [
       "A concrete patio adds usable outdoor living space to a Cary home without the upkeep of wood or the cost of natural stone. We pour patios throughout Cary, from Preston and MacGregor Downs to Highcroft, Amberly and West Cary, in finishes from broom to stamped.",
       "We grade every Cary patio to drain away from the house, which matters with the area's clay soil, and we coordinate with HOA guidelines where they apply so your new patio is both approved and built to last.",
@@ -758,6 +892,8 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
     ],
   },
   "apex/concrete-driveways": {
+    metaDescription:
+      "Concrete driveways in Apex, from Haddon Hall to the Villages of Apex: reinforced slabs on a base prepped for clay soil, built to HOA rules. Free quote.",
     intro: [
       "Apex keeps growing, and whether you're in an established part of town or a newer subdivision, a solid concrete driveway is one of the best upgrades for curb appeal and function. We pour and replace driveways across Apex, from Haddon Hall and Scotts Mill to Bella Casa, the Villages of Apex and downtown.",
       "We prep the base properly for Apex's clay soil and pour a reinforced slab built for daily traffic and North Carolina weather. Where an HOA has finish or material requirements, we build to match and keep the site clean throughout.",
@@ -780,6 +916,8 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
     ],
   },
   "apex/concrete-patios": {
+    metaDescription:
+      "Concrete patios in Apex in broom, exposed-aggregate or stamped finishes, graded to drain and jointed to control cracking. Free written quote.",
     intro: [
       "A concrete patio turns an Apex backyard into space you'll actually use, for less than pavers or natural stone and with almost no upkeep. We pour patios across Apex, from the Villages of Apex and downtown to Haddon Hall, Bella Casa and Scotts Mill.",
       "Apex's clay soil holds water, so we grade each patio to drain away from your foundation and joint the slab to control cracking through hot summers and the occasional hard freeze. Broom, exposed-aggregate and stamped finishes are all on the table.",
@@ -805,7 +943,7 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
   // Morrisville: retaining wall queries lead roughly 3x.
   "morrisville/retaining-walls": {
     metaDescription:
-      "Retaining wall contractor in Morrisville, NC. Engineered block and poured walls with real drainage behind them, built for the grade changes around Kitts Creek, Carpenter Village and Breckenridge. Free quotes.",
+      "Retaining walls in Morrisville, NC: engineered block and poured walls with real drainage behind them, for Kitts Creek and Carpenter Village. Free quotes.",
     intro: [
       "Morrisville sits on some genuinely awkward ground. Between the grade changes running toward Crabtree Creek and the way many of the newer subdivisions were cut and filled to fit more homes on the parcel, a lot of properties here ended up with a slope somebody has to hold back. We build engineered block and poured concrete retaining walls throughout Morrisville, from Kitts Creek and Carpenter Village to Breckenridge, Savannah and the homes around Town Hall Commons.",
       "Most of the failing walls we're called out to look at in Morrisville are not failing because the block was wrong. They're failing because nothing was done about water. Wake County clay holds water, that water has to go somewhere, and when there's no gravel and no drain pipe behind a wall it pushes until the wall leans, bulges or separates at the joints. We build the drainage first and the wall second, and we'll tell you honestly before we start whether your height and load need a permit or a stamped engineering design.",
@@ -833,13 +971,13 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
   },
   "morrisville/stamped-decorative-concrete": {
     metaDescription:
-      "Stamped and exposed aggregate concrete in Morrisville, NC. Patios, walkways, pool decks and front entries in stone, slate and brick patterns, sealed for NC sun. Free written quotes.",
+      "Stamped and exposed aggregate concrete in Morrisville, NC: patios, walkways, pool decks and front entries, sealed for NC sun. Free written quotes.",
     intro: [
       "Stamped and exposed aggregate concrete gives a Morrisville home the texture of stone, slate or brick without paying stone prices to install it. We pour, stamp and finish decorative concrete across Morrisville, on back patios in Breckenridge and Savannah, front entries and walkways in Carpenter Village, and pool decks throughout the newer sections of town.",
       "Exposed aggregate in particular comes up a lot around here, and it's a good fit for Morrisville: it hides dirt better than a smooth finish, it grips underfoot when it's wet, and it doesn't show the surface scuffing that a broom finish picks up over time. Whichever finish you go with, we seal it, and on pool decks and walkways we work a non-slip additive into the sealer so traction doesn't drop off the moment it rains.",
     ],
     projectExample:
-      "A typical Morrisville decorative job is a back patio in an ashlar slate or seamless stone pattern with a contrasting border band, or an exposed aggregate driveway apron and front walkway tying into an existing entry. We pour, stamp or wash and expose the surface, cure it, then come back to seal. Figure two to three days on site plus the return trip for sealer.",
+      "A typical Morrisville decorative job is a back patio in a squared slate look or a stone texture with a contrasting border band, or an exposed aggregate driveway apron and front walkway tying into an existing entry. We pour, stamp or wash and expose the surface, cure it, then come back to seal. Figure two to three days on site plus the return trip for sealer.",
     faqs: [
       {
         q: "How much does exposed aggregate cost in Morrisville?",
@@ -881,7 +1019,7 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
   },
   "morrisville/paver-patios": {
     metaDescription:
-      "Paver patio installation in Morrisville, NC. Compacted base, edge restraints and polymeric sand so the patio stays level. Serving Kitts Creek, Carpenter Village, Breckenridge and Savannah.",
+      "Paver patios in Morrisville, NC on a compacted base with edge restraints and polymeric sand, for Kitts Creek, Carpenter Village and Breckenridge.",
     intro: [
       "Pavers are a strong choice in Morrisville, and the reason is the ground. Clay soil moves seasonally, and where a poured slab responds to that movement by cracking, a paver patio flexes with it and stays intact. We design and install paver patios throughout Morrisville, in Kitts Creek, Carpenter Village, Breckenridge, Savannah and the neighborhoods around Town Hall Commons.",
       "The tradeoff is that pavers are far less forgiving of a bad base. A paver patio is only as good as the compacted aggregate underneath it and the edge restraint holding it together, and skipping either is how you end up with a rippling, spreading patio in three years. We build the base to depth, compact it in lifts, restrain the perimeter properly and lock the joints with polymeric sand.",
@@ -905,7 +1043,7 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
   },
   "morrisville/concrete-patios": {
     metaDescription:
-      "Concrete patio installation in Morrisville, NC. Broom, smooth, exposed aggregate and stamped finishes, graded to drain away from the house. Free written quotes.",
+      "Concrete patios in Morrisville, NC in broom, smooth, exposed aggregate and stamped finishes, graded to drain away from the house. Free written quotes.",
     intro: [
       "A poured concrete patio is the most cost-effective way to turn unused Morrisville backyard into space you'll actually sit in. We pour patios across Morrisville, in Breckenridge, Savannah, Kitts Creek and Carpenter Village, in broom, smooth, exposed aggregate and stamped finishes.",
       "Drainage is the thing to get right on a Morrisville patio. Many of the newer lots here are tight, with the house sitting relatively high and the yard falling away, and a patio poured flat against that grade will either pond or push water back toward your foundation. We set the pad with deliberate fall away from the house and cut control joints on a proper spacing so the slab cracks where we tell it to instead of where it wants to.",
@@ -931,7 +1069,7 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
   // Chapel Hill: many driveway queries ask for asphalt, which we don't install; the page addresses it.
   "chapel-hill/concrete-driveways": {
     metaDescription:
-      "Concrete driveway installation and replacement in Chapel Hill, NC. Built for hilly lots, mature tree roots and Chapel Hill's stormwater rules. Free written quotes.",
+      "Concrete driveways in Chapel Hill, NC built for hilly lots, mature tree roots and the town's stormwater rules. Free written quotes.",
     intro: [
       "Chapel Hill driveways are harder than most in the Triangle, and it comes down to terrain and trees. The lots here are hilly, a lot of the older housing stock near town sits under mature hardwoods, and a driveway that runs up a grade under fifty-year-old oaks has to deal with both root heave and water moving down the slope. We pour and replace concrete driveways across Chapel Hill, from Glen Lennox and the older streets near downtown to Southern Village, Meadowmont, Chapel Hill North and Briar Chapel.",
       "Chapel Hill also regulates land disturbance and impervious surface more tightly than most towns around here, and there are tree protection rules that can affect what you're allowed to do near a mature trunk. None of that stops a driveway replacement, but it does mean widening or changing your footprint is worth checking before you plan around it. We'll look at what applies to your lot and tell you straight rather than pouring first and finding out after.",
@@ -955,7 +1093,7 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
   },
   "chapel-hill/paver-patios": {
     metaDescription:
-      "Paver patio installation in Chapel Hill, NC. Built on a compacted base with proper edge restraint for sloped, wooded lots in Southern Village, Meadowmont, Briar Chapel and Glen Lennox.",
+      "Paver patios in Chapel Hill, NC on a compacted base with edge restraint, for sloped, wooded lots in Southern Village, Meadowmont and Briar Chapel.",
     intro: [
       "Paver patios suit Chapel Hill particularly well. The lots here slope, they're often wooded, and roots keep working long after a patio goes in. A paver surface handles all three better than a monolithic slab does: it can be built in steps and terraces to follow a grade, and if a root does lift a section years down the line you pull those pavers, fix the base and reset them, rather than looking at a cracked slab you can't repair invisibly.",
       "We install paver patios throughout Chapel Hill, in Southern Village, Meadowmont, Chapel Hill North, Glen Lennox and Briar Chapel. On sloped sites the base work and the edge restraint carry the whole job, so that's where the effort goes: excavation to depth, aggregate compacted in lifts, a properly restrained perimeter, and polymeric sand locking the joints.",
@@ -979,7 +1117,7 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
   },
   "chapel-hill/concrete-patios": {
     metaDescription:
-      "Concrete patio installation in Chapel Hill, NC. Graded to drain on sloped lots, jointed to control cracking, in broom, exposed aggregate and stamped finishes. Free quotes.",
+      "Concrete patios in Chapel Hill, NC, graded to drain on sloped lots and jointed to control cracking, in broom, aggregate or stamped finishes. Free quotes.",
     intro: [
       "A poured concrete patio is the most economical way to add real outdoor living space to a Chapel Hill home, and on the flatter lots around Meadowmont, Chapel Hill North and parts of Southern Village it's usually the right call. We pour patios across Chapel Hill in broom, smooth, exposed aggregate and stamped finishes.",
       "On Chapel Hill's steeper, more wooded lots we'll sometimes tell you a poured patio isn't the best answer. Where a slab has to sit against a real grade change, or where it would have to be poured over significant roots, pavers or a terraced approach will hold up better and we'd rather say that at the quote than replace a cracked slab in five years. Where a poured patio does make sense, we grade it to drain away from the house and joint it properly so any cracking lands where we put it.",
@@ -1004,7 +1142,7 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
 
   "durham/concrete-driveways": {
     metaDescription:
-      "Concrete driveway installation and replacement in Durham, NC. Historic-district-aware work in Trinity Park and Hope Valley, plus newer subdivisions near Southpoint. Free quotes.",
+      "Concrete driveways in Durham, NC, from historic Trinity Park and Hope Valley to newer subdivisions near Southpoint. Free written quotes.",
     intro: [
       "Durham driveways split into two very different jobs, and which one you have changes everything about the quote. In Trinity Park, Brightleaf and Hope Valley we're usually replacing genuinely old concrete, sometimes narrow, sometimes poured before anyone was thinking about a modern base, often with mature trees involved and occasionally inside a local historic district where what you install is subject to review. Out toward Southpoint and Woodcroft it's a more straightforward subdivision replacement.",
       "We do both. On the older side of Durham that means checking what applies to your property before we design anything, because a historic district can have a say in materials and finish, and a driveway that's fine two streets over may not be approved on yours. On the newer side it means the usual discipline: find out what failed in the base, fix that, then pour a properly reinforced slab on top of it.",
@@ -1028,7 +1166,7 @@ const cityServiceLocalContent: Record<string, PriorityContent> = {
   },
   "durham/concrete-patios": {
     metaDescription:
-      "Concrete patio installation in Durham, NC. Broom, exposed aggregate and stamped finishes, graded to drain, for homes in Hope Valley, Woodcroft, Trinity Park and near Southpoint.",
+      "Concrete patios in Durham, NC in broom, exposed aggregate and stamped finishes, graded to drain, for Hope Valley, Woodcroft and Trinity Park homes.",
     intro: [
       "A concrete patio adds usable outdoor space to a Durham home for meaningfully less than pavers or natural stone, with close to no upkeep once it's sealed. We pour patios across Durham, from Hope Valley and Trinity Park to Woodcroft and the newer neighborhoods around Southpoint, in broom, smooth, exposed aggregate and stamped finishes.",
       "The older parts of Durham come with mature tree cover, which affects a patio in two ways worth planning for: roots under the pad, and shade that keeps the surface damp longer after rain. We work around root systems during base prep rather than pouring over them, and we'll steer you toward a finish with some texture in the shadier spots, because a smooth trowel finish under heavy canopy stays slick longer than most people expect.",
@@ -1070,6 +1208,11 @@ export function cityServicesFor(location: LocationKey): string[] {
   return cityServicePairs.filter((p) => p.location === location).map((p) => p.service);
 }
 
+// Service blurbs are written for Raleigh; on another city's page a card names that city instead.
+export function localBlurb(blurb: string, city: string): string {
+  return blurb.replace(/\bin Raleigh\b/g, `in ${city}`);
+}
+
 export function getCityServiceContent(
   locationKey: LocationKey,
   slug: string,
@@ -1086,11 +1229,10 @@ export function getCityServiceContent(
     city,
     locationKey,
     neighborhoods: location.neighborhoods,
-    metaTitle: `${service.name} in ${city}, NC`,
-    metaDescription:
-      local.metaDescription ??
-      `${service.name} in ${city}, NC. ${service.blurb} Free written quotes from a local Triangle crew.`,
-    heading: `${service.name} in ${city}, NC`,
+    metaTitle: local.metaTitle ?? `${service.name} in ${city}, NC | ${businessName}`,
+    metaDescription: local.metaDescription,
+    heading: local.heading ?? `${service.name} in ${city}, NC`,
+    image: local.image ?? service.image,
     paragraphs: local.intro,
     projectExample: local.projectExample,
     faqs: local.faqs,
@@ -1147,7 +1289,7 @@ export const residentialNav: NavLink[] = [
   { label: "Retaining Walls", slug: "retaining-walls" },
   { label: "Steps, Stoops & Landings", slug: "steps-stoops-landings" },
   { label: "Slabs & Flatwork", slug: "concrete-slabs-flatwork" },
-  { label: "Repair & Resurfacing", slug: "concrete-repair-resurfacing" },
+  { label: "Driveway Repair", slug: "concrete-driveway-repair" },
 ];
 
 export const commercialNav: NavLink[] = [
@@ -1155,7 +1297,7 @@ export const commercialNav: NavLink[] = [
   { label: "Sidewalks & Walkways", slug: "commercial-sidewalks-walkways" },
   { label: "Parking & Approach Slabs", slug: "commercial-parking-approach-slabs" },
   { label: "Removal & Replacement", slug: "commercial-concrete-removal-replacement" },
-  { label: "Repair & Resurfacing", slug: "commercial-concrete-repair-resurfacing" },
+  { label: "Repair", slug: "commercial-concrete-repair" },
 ];
 export const commercialServiceSlugs = new Set(commercialNav.map((item) => item.slug));
 
@@ -1220,11 +1362,6 @@ export const galleryImages: GalleryImage[] = [
   { src: "/images/driveway_close_up_detailed_8k.png", alt: "Broom-finished concrete driveway close-up" },
 ];
 
-// Our supplier's stamp pattern guide (photos of finished jobs, each labelled with its pattern and colors), on Sika's
-// own site. Sika serves it to open in the browser, not download. If Sika moves it, the link is on their
-// Patterns & Textures page: usa.sika.com/en/construction/concrete/decorative-concrete/patterns-textures.html
-export const stampPatternGuideUrl = "https://usa.sika.com/dam/dms/us01/l/sikastamp-pattern-selection-guide.pdf";
-
 export const links = {
   call: phoneHref,
   text: textHref,
@@ -1242,7 +1379,9 @@ export type LocationContent = {
   city: string;
   title: string;
   seoTitle: string;
+  // Shown on the page. Also the search description unless metaDescription is set (when it runs past 155).
   description: string;
+  metaDescription?: string;
   heroImage: string;
   beforeAfterPairs: BeforeAfterPair[];
   neighborhoods: string[];
@@ -1262,7 +1401,7 @@ export const sharedBeforeAfter: BeforeAfterPair[] = [
   {
     before: "/images/before_cracked_concrete_driveway.png",
     after: "/images/after_cracked_concrete_driveway.png",
-    label: "Cracked Driveway Repair",
+    label: "Cracked Driveway Replacement",
   },
 ];
 
@@ -1274,6 +1413,8 @@ export const locations: Record<LocationKey, LocationContent> = {
     seoTitle: "Concrete Raleigh NC | Driveways, Patios & Pavers",
     description:
       "We build concrete driveways, patios, walkways and retaining walls for homeowners all over Raleigh. We show up when we say we will and keep communication clear from quote to finish. Quotes are free.",
+    metaDescription:
+      "Concrete driveways, patios, walkways and retaining walls for homeowners all over Raleigh, NC. On time, clear communication, and free written quotes.",
     heroImage: "/images/after_driveway.png",
     beforeAfterPairs: sharedBeforeAfter,
     neighborhoods: ["North Hills", "Five Points", "Brier Creek", "Midtown", "North Raleigh"],
@@ -1285,6 +1426,8 @@ export const locations: Record<LocationKey, LocationContent> = {
     seoTitle: "Concrete Cary NC | Driveways, Patios & Pavers",
     description:
       "From new driveways to custom paver patios, we handle concrete and hardscaping for homes in Cary. Fair pricing, and we leave your place cleaner than we found it.",
+    metaDescription:
+      "Concrete driveways, paver patios and hardscaping for Cary homes. Fair pricing, and we leave your place cleaner than we found it. Free written quotes.",
     heroImage: "/images/decorative_stampted_back_patio.png",
     beforeAfterPairs: sharedBeforeAfter,
     neighborhoods: ["Preston", "Amberly", "Highcroft", "MacGregor Downs", "West Cary"],
@@ -1329,6 +1472,8 @@ export const locations: Record<LocationKey, LocationContent> = {
     seoTitle: "Concrete Chapel Hill NC | Driveways, Patios & Pavers",
     description:
       "Concrete driveways, patios, walkways and retaining walls for Chapel Hill homeowners. Clean prep, durable finishes, and clear communication from quote to final cleanup.",
+    metaDescription:
+      "Concrete driveways, patios, walkways and retaining walls for Chapel Hill homeowners, with clean prep, durable finishes and clear communication.",
     heroImage: "/images/front_walkway+driveway.png",
     beforeAfterPairs: sharedBeforeAfter,
     neighborhoods: ["Southern Village", "Meadowmont", "Chapel Hill North", "Glen Lennox", "Briar Chapel"],
@@ -1340,6 +1485,8 @@ export const locations: Record<LocationKey, LocationContent> = {
     seoTitle: "Concrete Morrisville NC | Driveways, Patios & Pavers",
     description:
       "Concrete driveways, patios and walkways for Morrisville homeowners. We keep the schedule tight, the pricing clear, and the job site clean from start to finish.",
+    metaDescription:
+      "Concrete driveways, patios and walkways for Morrisville homeowners, with a tight schedule, clear pricing and a clean job site. Free written quotes.",
     heroImage: "/images/pavers_driveway.png",
     beforeAfterPairs: sharedBeforeAfter,
     neighborhoods: ["Breckenridge", "Savannah", "Kitts Creek", "Carpenter Village", "Town Hall Commons"],

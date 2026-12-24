@@ -23,13 +23,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const content = locations[location as LocationKey];
 
+  const description = content.metaDescription ?? content.description;
+
   return {
     title: content.seoTitle,
-    description: content.description,
+    description,
     alternates: { canonical: `/${content.key}` },
     openGraph: {
       title: content.seoTitle,
-      description: content.description,
+      description,
       images: [content.heroImage],
       type: "website",
     },

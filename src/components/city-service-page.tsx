@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { FaqSection } from "@/components/faq-section";
 import { GalleryCarousel } from "@/components/gallery-carousel";
 import { JsonLd } from "@/components/json-ld";
+import { PageFeature } from "@/components/page-feature";
 import { CtaButtons, MobileBar, QuoteCta, ServiceCard, SiteFooter } from "@/components/site-chrome";
 import { SiteHeader } from "@/components/site-header";
 import { breadcrumbSchema, faqSchema, serviceSchema } from "@/lib/seo";
@@ -15,6 +16,7 @@ import {
   galleryImages,
   getCityServiceContent,
   getService,
+  localBlurb,
   type LocationKey,
   serviceSingular,
 } from "@/lib/site-data";
@@ -47,10 +49,10 @@ export function CityServicePage({
           serviceSchema({
             name: `${service.name} in ${city}, NC`,
             serviceType: service.name,
-            description: service.blurb,
+            description: localBlurb(service.blurb, city),
             slug: service.slug,
             url: `/${locationKey}/${slug}`,
-            image: service.image,
+            image: content.image,
           }),
           breadcrumbSchema([
             { name: "Home", path: "/" },
@@ -99,7 +101,7 @@ export function CityServicePage({
               ) : (
                 <div className="overflow-hidden rounded-2xl border border-white/10">
                   <Image
-                    src={service.image}
+                    src={content.image}
                     alt={`${serviceSingular(service)} project in ${city}, NC`}
                     width={1000}
                     height={750}
@@ -124,6 +126,8 @@ export function CityServicePage({
             </div>
           </section>
         )}
+
+        <PageFeature path={`/${locationKey}/${slug}`} />
 
         <section className="mx-auto w-full max-w-6xl px-4 pb-12 md:px-8">
           <div className="rounded-3xl border border-white/10 bg-white/5 p-6 md:p-10">
@@ -177,7 +181,7 @@ export function CityServicePage({
                     key={other.slug}
                     href={`/${locationKey}/${other.slug}`}
                     title={`${other.name} in ${city}`}
-                    blurb={other.blurb}
+                    blurb={localBlurb(other.blurb, city)}
                   />
                 ))}
               </div>
@@ -191,7 +195,7 @@ export function CityServicePage({
               </h2>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {otherServicesElsewhere.map((other) => (
-                  <ServiceCard key={other.slug} href={`/services/${other.slug}`} title={other.name} blurb={other.blurb} />
+                  <ServiceCard key={other.slug} href={`/services/${other.slug}`} title={other.name} blurb={localBlurb(other.blurb, city)} />
                 ))}
               </div>
             </>

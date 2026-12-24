@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   // The money keyword, not the brand, leads the homepage title.
   title: { absolute: "Raleigh Concrete Contractors | Driveways, Patios & Stamped Concrete" },
   description:
-    "Top-rated concrete contractors in Raleigh, NC. We pour driveways, patios, walkways, retaining walls, stamped concrete and pavers across the Triangle. Free written quotes.",
+    "Local concrete contractors in Raleigh, NC. We pour driveways, patios, walkways, retaining walls, stamped concrete and pavers across the Triangle. Free written quotes.",
   alternates: { canonical: "/" },
 };
 

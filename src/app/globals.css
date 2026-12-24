@@ -13,6 +13,8 @@
   --color-charcoal: var(--charcoal-start);
   --color-ivory: var(--ivory);
   --color-amber-accent: var(--amber);
+  /* Brand orange lightened for small text on charcoal: #c2682a is about 3:1 there, this is 4.5:1 or more. */
+  --color-amber-light: #eea36f;
 }
 
 /* Nothing may push the page sideways on a phone. clip, not hidden: hidden
