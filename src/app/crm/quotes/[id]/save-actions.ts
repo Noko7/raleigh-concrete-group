@@ -412,6 +412,7 @@ export async function saveQuote(_prev: SaveState, formData: FormData): Promise<S
     let smsDelivered = false;
     let smsError: string | undefined;
     let smsHeldUntil: string | undefined;
+    let smsHoliday: boolean | undefined;
     let smsTo: string | undefined;
     if (sending) {
       // Not swallowed: the button's whole point is the customer receiving it,
@@ -427,6 +428,7 @@ export async function saveQuote(_prev: SaveState, formData: FormData): Promise<S
 
       smsDelivered = r.ok;
       smsTo = r.to ?? current.phone;
+      smsHoliday = r.holiday;
       if (r.held) smsHeldUntil = r.sendAfterLabel;
       else if (!r.ok) {
         smsError = [r.detail, r.status ? `(HTTP ${r.status})` : ""].filter(Boolean).join(" ").slice(0, 500);
@@ -468,6 +470,7 @@ export async function saveQuote(_prev: SaveState, formData: FormData): Promise<S
       smsDelivered: sending ? smsDelivered : undefined,
       smsError: sending ? smsError : undefined,
       smsHeldUntil: sending ? smsHeldUntil : undefined,
+      smsHoliday: sending ? smsHoliday : undefined,
       smsTo: sending ? smsTo : undefined,
     };
   } catch (err) {
@@ -620,6 +623,7 @@ export async function addQuoteOption(_prev: SaveState, formData: FormData): Prom
     smsDelivered: r.ok,
     smsTo: r.to ?? current.phone,
     smsHeldUntil: r.held ? r.sendAfterLabel : undefined,
+    smsHoliday: r.holiday,
     smsError: r.ok || r.held ? undefined : [r.detail, r.status ? `(HTTP ${r.status})` : ""].filter(Boolean).join(" ").slice(0, 500),
   };
 }

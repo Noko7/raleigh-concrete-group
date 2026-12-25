@@ -436,7 +436,10 @@ export function QuoteEditor({ id, options, packages, customerName, service, prev
               {/* A hold isn't a problem: just the fact, no provider dump. */}
               {state.smsHeldUntil && (
                 <p className="crm-sm">
-                  Nothing goes out between 7pm and 8am. It&apos;s queued and will send itself; the customer link below
+                  {state.smsHoliday
+                    ? "Holiday hours: customers aren't texted on Christmas Eve, Christmas or New Year's Day."
+                    : "Nothing goes out between 7pm and 8am."}{" "}
+                  It&apos;s queued and will send itself; the customer link below
                   works now if it can&apos;t wait.
                 </p>
               )}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { customerTextsHeld, isNoTextDay, nextSendableAt } from "./clock.ts";
+import { customerTextsHeld, holdReason, isNoTextDay, nextSendableAt } from "./clock.ts";
 
 const next = (iso: string) => nextSendableAt(new Date(iso)).toISOString();
 
@@ -35,4 +35,16 @@ test("ordinary days are unchanged", () => {
   assert.equal(next("2026-12-28T11:00:00Z"), "2026-12-28T13:00:00.000Z");
   assert.equal(next("2026-12-29T01:00:00Z"), "2026-12-29T13:00:00.000Z");
   assert.equal(next("2026-07-02T01:00:00Z"), "2026-07-02T12:00:00.000Z");
+});
+
+test("the reason given is the holiday from the evening before it until it ends, and quiet hours otherwise", () => {
+  const why = (iso: string) => holdReason(new Date(iso));
+  assert.equal(why("2026-12-23T17:00:00Z"), null);
+  assert.equal(why("2026-12-24T01:00:00Z"), "holiday"); // 8pm on the 23rd
+  assert.equal(why("2026-12-24T17:00:00Z"), "holiday");
+  assert.equal(why("2026-12-26T01:00:00Z"), "holiday"); // 8pm on the 25th
+  assert.equal(why("2026-12-26T06:00:00Z"), "quiet"); // 1am on the 26th
+  assert.equal(why("2027-01-01T01:00:00Z"), "holiday"); // 8pm on New Year's Eve
+  assert.equal(why("2027-01-01T17:00:00Z"), "holiday");
+  assert.equal(why("2026-12-29T01:00:00Z"), "quiet");
 });

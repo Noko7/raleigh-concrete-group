@@ -128,13 +128,13 @@ export function ChangeOrder({
   // question never asked, so this must stay visible.
   const delivery = (
     <>
-      {state.sent === false && (
+      {state.sent === false && !state.smsHeldUntil && (
         <p className="co-err">
           {fill(t.changeOrder.textFailed, { to: state.smsTo ?? "" })}
           {state.smsError ? ` ${tr(locale, state.smsError)}` : ""}
         </p>
       )}
-      {state.smsHeldUntil && <p className="co-hint">{fill(t.changeOrder.textHeld, { when: state.smsHeldUntil })}</p>}
+      {state.smsHeldUntil && <p className="co-hint">{fill(state.smsHoliday ? t.changeOrder.textHeldHoliday : t.changeOrder.textHeld, { when: state.smsHeldUntil })}</p>}
     </>
   );
 

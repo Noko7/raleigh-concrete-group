@@ -321,7 +321,7 @@ export function JobQuote({
             ? t.contractorJob.quoteFixOk
             : t.contractorJob.quoteOk
           : state.smsHeldUntil
-            ? fill(t.contractorJob.quoteQueued, { when: state.smsHeldUntil })
+            ? fill(state.smsHoliday ? t.contractorJob.quoteQueuedHoliday : t.contractorJob.quoteQueued, { when: state.smsHeldUntil })
             : t.contractorJob.quoteFailed}
       </p>
     ) : null;

@@ -220,8 +220,9 @@ export async function sendChangeOrder(_prev: ChangeState, formData: FormData): P
   return {
     ok: true,
     sent: sent.ok,
-    smsError: sent.ok ? undefined : sent.detail,
+    smsError: sent.ok || sent.held ? undefined : sent.detail,
     smsHeldUntil: sent.held ? sent.sendAfterLabel : undefined,
+    smsHoliday: sent.holiday,
     smsTo: sent.to ?? quote.phone,
     message: `Change sent to ${firstName} to approve. Nothing moves until they do.`,
   };

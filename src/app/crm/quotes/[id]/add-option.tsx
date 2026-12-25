@@ -171,7 +171,7 @@ export function AddOption({
             {state.smsDelivered
               ? fill(t.sentOk, { name: first })
               : state.smsHeldUntil
-                ? fill(t.sentHeld, { when: state.smsHeldUntil })
+                ? fill(state.smsHoliday ? t.sentHeldHoliday : t.sentHeld, { when: state.smsHeldUntil })
                 : t.sentFailed}
           </p>
         )}

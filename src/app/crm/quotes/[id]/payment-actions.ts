@@ -84,8 +84,9 @@ export async function sendPayLink(_prev: PaymentState, formData: FormData): Prom
 
   await addEvent(session, id, "pay_link_sent", {
     delivered: Boolean(sent?.ok),
+    held_until: sent?.held ? (sent.sendAfter ?? null) : null,
     to: quote.phone,
-    error: sent?.ok ? null : (sent?.detail ?? "send failed"),
+    error: sent?.ok || sent?.held ? null : (sent?.detail ?? "send failed"),
     due_cents: ledger.dueCents,
   });
   // Stamped whether or not the text landed: the request is what's tracked.

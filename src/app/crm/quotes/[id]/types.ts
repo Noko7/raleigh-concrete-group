@@ -9,6 +9,8 @@ export type SaveState = {
   smsTo?: string;
   // Held by quiet hours: neither a failure nor a delivery.
   smsHeldUntil?: string;
+  // The hold is for a holiday, not quiet hours.
+  smsHoliday?: boolean;
   // Refused because the quote is already out and unanswered. Rendered as a status, not an error.
   alreadySent?: boolean;
   // Replaced an unanswered quote, so the confirmation says a correction went out.
@@ -40,6 +42,8 @@ export type ChangeState = {
   sent?: boolean;
   smsError?: string;
   smsHeldUntil?: string;
+  // The hold is for a holiday, not quiet hours.
+  smsHoliday?: boolean;
   smsTo?: string;
   /** Applied, but something alongside it (a payment) didn't save. */
   warning?: string;

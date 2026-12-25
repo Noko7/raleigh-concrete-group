@@ -1,5 +1,5 @@
 // Plain-English activity log, shared by the job page and Security dashboard.
-import { BUSINESS_TZ, clockLabel } from "./clock";
+import { BUSINESS_TZ, clockLabel, holdReason } from "./clock";
 import { dollars, STATUS_LABELS } from "./constants";
 import { METHOD_LABELS, usd, type PaymentMethod } from "./fees";
 import { fill, type Dict } from "./i18n";
@@ -19,6 +19,9 @@ const expiryDay = (v: unknown) => {
     ? "a later date"
     : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: BUSINESS_TZ });
 };
+
+// Why a customer text logged by this event was held, from when it was raised.
+const heldWhy = (e: QuoteEvent) => (holdReason(new Date(e.created_at)) === "holiday" ? "holiday hours" : "quiet hours");
 
 // Raleigh time, e.g. "tomorrow at 8:00 AM".
 const heldWhen = (v: unknown) => {
@@ -173,7 +176,7 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
     case "quote_delivery":
       // Held for quiet hours is not a failure; it resolves itself at 8am.
       if (m.delivered) return `Quote link texted to ${String(m.to ?? "the customer")}`;
-      if (m.held_until) return `Quote link queued for ${String(m.to ?? "the customer")} (held, goes out ${heldWhen(m.held_until)})`;
+      if (m.held_until) return `Quote link queued for ${String(m.to ?? "the customer")} (${heldWhy(e)}, goes out ${heldWhen(m.held_until)})`;
       return `Quote text FAILED to ${String(m.to ?? "the customer")}${m.error ? ` - ${String(m.error)}` : ""}`;
     case "customer_viewed":
       return "Customer opened their quote";
@@ -240,7 +243,7 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
     }
     case "change_delivery":
       if (m.delivered) return `Change request texted to ${String(m.to ?? "the customer")}`;
-      if (m.held_until) return `Change request queued for ${String(m.to ?? "the customer")} (held, goes out ${heldWhen(m.held_until)})`;
+      if (m.held_until) return `Change request queued for ${String(m.to ?? "the customer")} (${heldWhy(e)}, goes out ${heldWhen(m.held_until)})`;
       return `Change request text FAILED to ${String(m.to ?? "the customer")}${m.error ? ` - ${String(m.error)}` : ""}`;
     case "change_accepted": {
       const money = (v: unknown) => dollars(v as number) ?? "no price";
@@ -328,11 +331,12 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
       return "Second number removed";
     case "custom_message_sent":
       if (m.delivered) return "Custom text sent to the customer";
-      if (m.held_until) return `Custom text queued (held, goes out ${heldWhen(m.held_until)})`;
+      if (m.held_until) return `Custom text queued (${heldWhy(e)}, goes out ${heldWhen(m.held_until)})`;
       return "Custom text FAILED to send";
     case "payment_requested":
       return "Payment instructions texted to the customer";
     case "pay_link_sent":
+      if (m.held_until) return `Card payment link queued for ${String(m.to ?? "the customer")} (${heldWhy(e)}, goes out ${heldWhen(m.held_until)})`;
       return m.delivered
         ? `Card payment link texted to ${String(m.to ?? "the customer")}`
         : `Card payment link FAILED to send${m.error ? ` - ${String(m.error)}` : ""}`;
@@ -381,7 +385,7 @@ export function eventText(e: QuoteEvent, names: Map<string, string>): string {
       }`;
     case "message_retried":
       return `Failed text retried${m.kind ? ` (${messageLabel(String(m.kind))})` : ""}${
-        m.held ? ", held to go out later" : m.delivered === false ? ", and it failed again" : ""
+        m.held ? `, held until ${heldWhy(e)} end` : m.delivered === false ? ", and it failed again" : ""
       }`;
     case "message_cancelled":
       return `Queued text cancelled before it sent${m.kind ? ` (${messageLabel(String(m.kind))})` : ""}`;
