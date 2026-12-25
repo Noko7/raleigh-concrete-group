@@ -145,7 +145,7 @@ export const verdictFor = (q: OpenQuote, verdict: Verdict): Verdict => (verdict 
 
 export const ALERT_GAP_MS = 2 * 60 * 60 * 1000;
 
-/** A stored customer_replied event. `silent`: it never asked for an alert, or its alert failed. */
+/** A stored customer_replied event. `silent`: it never asked for an alert, alerts were paused, or its alert failed. */
 export type ReplyEvent = { id: string; created_at: string; silent: boolean };
 
 /**
@@ -206,6 +206,8 @@ export type ReplyDeps<Q> = {
    */
   record(quoteId: string, reply: Reply, verdict: Verdict, silent: boolean, copy: boolean): Promise<ReplyEvent | null>;
   repliesOn(quoteIds: string[]): Promise<ReplyEvent[]>;
+  /** False while the owner has reply alerts paused. */
+  alertsOn(): Promise<boolean>;
   /** Text the owner and the job's contractor; false when it reached nobody. */
   alert(q: Q, text: string | null): Promise<boolean>;
   /** The alert failed, so it mustn't hold back the next one. */
@@ -251,7 +253,8 @@ async function save<Q extends OpenQuote>(
   deps: ReplyDeps<Q>,
 ): Promise<ReplyOutcome> {
   // Only a text that needs an answer asks for an alert, so "Ok thanks" can't use up the 2 hours before a question.
-  const silent = seen || verdict !== "reply";
+  // Paused alerts are the same: recorded, nobody texted. If the setting can't be read, an extra alert beats a missed one.
+  const silent = seen || verdict !== "reply" || !(await deps.alertsOn().catch(() => true));
   const event = await deps.record(q.id, reply, verdict, silent, seen);
   if (!event) return "duplicate";
   if (silent) return "recorded";

@@ -146,6 +146,7 @@ function world(quotes: OpenQuote[]) {
     alerts: [] as { quoteId: string; text: string | null }[],
     now: Date.parse("2026-11-07T15:00:00Z"),
     verdict: "reply" as Verdict,
+    alertsOn: async () => true,
     alertWorks: true,
     canSave: true,
   };
@@ -162,6 +163,7 @@ function world(quotes: OpenQuote[]) {
       return e;
     },
     repliesOn: async (ids) => w.events.filter((e) => ids.includes(e.quoteId)),
+    alertsOn: () => w.alertsOn(),
     alert: async (q, text) => {
       if (w.alertWorks) w.alerts.push({ quoteId: q.id, text });
       return w.alertWorks;
@@ -252,6 +254,25 @@ test("a no from a booked customer is a cancellation, so it alerts", async () => 
   const { w, deps } = world([quote({ status: "scheduled", customer_response: "accepted" })]);
   w.verdict = "no";
   assert.equal(await handleIncoming(JOSH, { id: "A", text: "We changed our mind", at: null }, deps), "alerted");
+});
+
+test("alerts paused by the owner: recorded as waiting, nobody texted, and the next one alerts once they're back on", async () => {
+  const { w, deps } = world([quote()]);
+  w.alertsOn = async () => false;
+  assert.equal(await handleIncoming(JOSH, { id: "A", text: "Question", at: null }, deps), "recorded");
+  assert.deepEqual(await handleFound(quote(), { id: "B", text: "Question", at: null }, deps), { outcome: "recorded", pauses: true });
+  assert.deepEqual(w.events.map((e) => [e.verdict, e.silent]), [["reply", true], ["reply", true]]);
+  assert.equal(w.alerts.length, 0);
+  w.alertsOn = async () => true;
+  assert.equal(await handleIncoming(JOSH, { id: "C", text: "Hello?", at: null }, deps), "alerted");
+});
+
+test("alerts still go out when the pause setting can't be read", async () => {
+  const { w, deps } = world([quote()]);
+  w.alertsOn = async () => {
+    throw new Error("HTTP 503");
+  };
+  assert.equal(await handleIncoming(JOSH, { id: "A", text: "Question", at: null }, deps), "alerted");
 });
 
 test("the 2 hours are per customer, across their quotes", async () => {

@@ -135,6 +135,18 @@ export async function setOnlineCardPayments(on: boolean): Promise<boolean> {
   return writeAppSettings({ online_card_payments: on });
 }
 
+/**
+ * The 🔔 REPLY text to the owner and the job's contractor, paused and resumed by the owner in Settings. On unless they
+ * paused it. Throws when the setting can't be read.
+ */
+export async function replyAlertsOn(): Promise<boolean> {
+  return (await readAppSettings()).reply_alerts !== false;
+}
+
+export async function setReplyAlerts(on: boolean): Promise<boolean> {
+  return writeAppSettings({ reply_alerts: on });
+}
+
 // ── Routing a lead to the right contractor ──────────────────────────────────
 // A lead goes to the first active contractor whose service_types include its
 // service, else the primary contractor. `service` is free text (the CRM form

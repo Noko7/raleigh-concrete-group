@@ -529,6 +529,10 @@ The quoted text is cut at 100 characters. A text with no words says `(photo)`. I
 Claude can't tell, or can't be reached, you get the alert. The log never keeps what
 the customer said.
 
+**Pausing these alerts.** Settings → **Customer reply alerts** turns the 🔔 REPLY text off
+for you and the contractor until you turn it back on. Everything else keeps working,
+including the follow-up and the reminder below.
+
 **Nobody answered.** 48 hours after a text that needed an answer, if nobody has
 called or texted them from Quo, the OWNER gets one reminder at the next daily run:
 
