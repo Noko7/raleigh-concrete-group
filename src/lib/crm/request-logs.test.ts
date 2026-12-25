@@ -105,7 +105,7 @@ test("one request, several log lines: stored once, with the line that knows its 
 });
 
 test("paths: query values and capability tokens never reach the log; page slugs stay readable", () => {
-  assert.equal(cleanPath("/q/b334ea72d40544228d38cf619f298795?preview=1"), "/q/:id?preview");
+  assert.equal(cleanPath("/q/1111222233334444a555666677778888?preview=1"), "/q/:id?preview");
   assert.equal(cleanPath("/sign/0123456789abcdef0123456789abcdef"), "/sign/:id");
   assert.equal(cleanPath("/crm/quotes/3f2b1c9e-1d2a-4b3c-8d9e-0f1a2b3c4d5e"), "/crm/quotes/:id");
   assert.equal(cleanPath("/services/stamped-concrete-patios-raleigh-nc"), "/services/stamped-concrete-patios-raleigh-nc");

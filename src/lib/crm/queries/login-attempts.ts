@@ -29,7 +29,17 @@ export async function logLoginAttempt(input: {
 // Consecutive failed sign-ins for this ACCOUNT since its last success. The
 // middleware's IP limiter can't see one password list tried from many
 // addresses. A success clears the streak. Service role: no session yet.
-export async function recentFailuresFor(email: string, windowMs: number): Promise<number> {
+//
+// When `ip` is given, the streak is scoped to that source address. The caller
+// locks on a low count from a single IP (one machine guessing) while keeping a
+// much higher email-only ceiling (below), so that a stranger who knows an
+// owner's email can't lock them out of sign-in with a handful of bad guesses
+// from one address — that was a free account-lockout nuisance (SCT-03).
+export async function recentFailuresFor(
+  email: string,
+  windowMs: number,
+  ip?: string,
+): Promise<number> {
   const normalized = email.trim().toLowerCase();
   if (!normalized) return 0;
   const since = new Date(Date.now() - windowMs).toISOString();
@@ -41,8 +51,9 @@ export async function recentFailuresFor(email: string, windowMs: number): Promis
     // clicks during the cool-off extend it forever.
     reason: "neq.locked_out",
     order: "created_at.desc",
-    limit: "40",
+    limit: "60",
   });
+  if (ip) params.set("ip", `eq.${ip}`);
   const res = await pgAdmin(`login_attempts?${params.toString()}`);
   // Fail open: this is a throttle, not authorization (the password still has to match).
   if (!res.ok) return 0;

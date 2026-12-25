@@ -120,6 +120,19 @@ export async function adminDeleteUser(userId: string): Promise<boolean> {
   return res.ok;
 }
 
+// Blocks (or unblocks) sign-in and session refresh. Supabase has no "log this user out" by id, and an access
+// token already issued stays valid until it expires (about an hour): the "active staff only" RLS policies cover it.
+export async function adminSetBanned(userId: string, banned: boolean): Promise<boolean> {
+  const res = await fetch(`${AUTH}/admin/users/${encodeURIComponent(userId)}`, {
+    method: "PUT",
+    cache: "no-store",
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" },
+    // A Go duration, about 100 years; "none" lifts it.
+    body: JSON.stringify({ ban_duration: banned ? "876000h" : "none" }),
+  });
+  return res.ok;
+}
+
 // For the forced first-login reset, after verifying the caller's own session.
 export async function adminUpdatePassword(userId: string, password: string): Promise<boolean> {
   const res = await fetch(`${AUTH}/admin/users/${userId}`, {

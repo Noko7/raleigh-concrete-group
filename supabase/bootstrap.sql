@@ -1428,7 +1428,8 @@ revoke all on all functions in schema public from anon, authenticated, service_r
 
 -- Tables. The default privileges of role postgres in this project give anon,
 -- authenticated and service_role TRUNCATE, REFERENCES, TRIGGER and MAINTAIN on
--- every new table; the rows marked (default) below are that, left in place.
+-- every new table; the rows marked (default) below are that; the
+-- active_staff_and_record_guards block near the end takes them back from anon and authenticated.
 -- PostgREST never issues them, but TRUNCATE ignores RLS for any direct SQL
 -- session in those roles.
 grant truncate, references, trigger, maintain on public.agreements to anon;                          -- (default)
@@ -1586,7 +1587,111 @@ with t as (
   insert into public.document_templates (name, created_by_name) values ('Repair Agreement', 'Seeded from Google Drive') returning id
 )
 insert into public.document_template_versions (template_id, version_no, body, note, created_by_name)
-  select id, 1, $seed${"tax_mode":"includes_tax","clauses":[{"id":"clause.basics","kind":"clause","title":"Please Read — Concrete Basics","optional":false,"text":"- **Concrete cracks.** Hairline and shrinkage cracks, and cracking from ground movement, are normal and not a defect. Joints direct cracking but don't prevent it.\n- **Color, finish, and surface variation** (including efflorescence, the white haze) are normal.\n- **Stay off** new concrete for 24 hours; keep vehicles off for 7 days, heavy vehicles 28 days. Damage from early use is the customer's responsibility.\n- **We call 811** for public utilities. You must mark private lines (sprinklers, pet fence, lighting, private water/gas). Unmarked private lines aren't our responsibility.\n- **You confirm** that you own the property (or may authorize the work) and that it meets any HOA / setback rules.","text_includes_tax":null,"on_by_default":false},{"id":"clause.repair","kind":"initials","title":"Repair Limitations - Please Initial Each","optional":false,"text":"This is a repair to existing concrete, not a replacement. Please read and initial each item.\n\n- **Color and texture will not match.** Repair material comes from a different batch than the original concrete and will not match its color, shade, or texture exactly. Repaired areas will be visible and may weather differently over time. A color or texture difference is not a defect and is not a reason to withhold payment or to redo the work.\n- **Only the listed areas are repaired.** This job covers only the chips and cracks identified at the time of the estimate. The rest of the slab, adjacent concrete, and any areas not pointed out are not included or warranted.\n- **Existing conditions are not fixed.** The repair is cosmetic, not structural. It does not correct the causes of the damage, such as settlement, poor base, soil movement, tree roots, drainage, or freeze-thaw. Existing cracks may reopen or spread, and new cracks may form.\n- **No responsibility for future repairs.** Neither the Contractor nor Raleigh Concrete Group is responsible for any further repair, replacement, or resurfacing of this slab after this job, except as stated in the Warranty below.","text_includes_tax":null,"on_by_default":false},{"id":"clause.responsible","kind":"clause","title":"Who's Responsible","optional":false,"text":"The Contractor is the party you're hiring and is responsible for the work, warranty, permits, and any claims. Raleigh Concrete Group is not the contractor, does not perform or warrant the work, and does not receive or hold your payment.","text_includes_tax":null,"on_by_default":false},{"id":"clause.insurance","kind":"clause","title":"Insurance","optional":false,"text":"The Contractor carries general liability insurance and will provide a certificate of insurance on request.\n\nRaleigh Concrete Group books the job only. It does not perform the work and does not carry insurance for it.","text_includes_tax":null,"on_by_default":false},{"id":"clause.liability","kind":"clause","title":"Limitation of Liability","optional":false,"text":"The Contractor's total liability for any claim related to this work is limited to the amount paid under this agreement. Neither the Contractor nor Raleigh Concrete Group is liable for indirect or consequential damages, such as loss of use or damage resulting from existing conditions. This does not limit liability for bodily injury or property damage caused by the Contractor's negligence, which is covered by the Contractor's insurance.","text_includes_tax":null,"on_by_default":false},{"id":"clause.cancel","kind":"clause","title":"Your Right to Cancel","optional":false,"text":"If you signed this at your home, you may cancel within 3 business days by written notice to Raleigh Concrete Group or the Contractor at the contact above. Any deposit is refunded within 10 days.","text_includes_tax":null,"on_by_default":false},{"id":"clause.authorization","kind":"clause","title":"Authorization","text":"I authorize the Contractor to perform the work described above at the price shown. I have read and understand the concrete basics, repair limitations, warranty, insurance, limitation of liability, and cancellation terms.","text_includes_tax":"I authorize the Contractor to perform the work described above for the total price shown, which includes all taxes and fees. I have read and understand the concrete basics, repair limitations, warranty, insurance, limitation of liability, and cancellation terms.","optional":false,"on_by_default":false}]}$seed$::jsonb, 'Seeded from the Drive repair agreement (Alexavier, 95 Parkland Dr), made generic', 'Seeded from Google Drive' from t;
+  select id, 1, $seed${"tax_mode":"includes_tax","clauses":[{"id":"clause.basics","kind":"clause","title":"Please Read — Concrete Basics","optional":false,"text":"- **Concrete cracks.** Hairline and shrinkage cracks, and cracking from ground movement, are normal and not a defect. Joints direct cracking but don't prevent it.\n- **Color, finish, and surface variation** (including efflorescence, the white haze) are normal.\n- **Stay off** new concrete for 24 hours; keep vehicles off for 7 days, heavy vehicles 28 days. Damage from early use is the customer's responsibility.\n- **We call 811** for public utilities. You must mark private lines (sprinklers, pet fence, lighting, private water/gas). Unmarked private lines aren't our responsibility.\n- **You confirm** that you own the property (or may authorize the work) and that it meets any HOA / setback rules.","text_includes_tax":null,"on_by_default":false},{"id":"clause.repair","kind":"initials","title":"Repair Limitations - Please Initial Each","optional":false,"text":"This is a repair to existing concrete, not a replacement. Please read and initial each item.\n\n- **Color and texture will not match.** Repair material comes from a different batch than the original concrete and will not match its color, shade, or texture exactly. Repaired areas will be visible and may weather differently over time. A color or texture difference is not a defect and is not a reason to withhold payment or to redo the work.\n- **Only the listed areas are repaired.** This job covers only the chips and cracks identified at the time of the estimate. The rest of the slab, adjacent concrete, and any areas not pointed out are not included or warranted.\n- **Existing conditions are not fixed.** The repair is cosmetic, not structural. It does not correct the causes of the damage, such as settlement, poor base, soil movement, tree roots, drainage, or freeze-thaw. Existing cracks may reopen or spread, and new cracks may form.\n- **No responsibility for future repairs.** Neither the Contractor nor Raleigh Concrete Group is responsible for any further repair, replacement, or resurfacing of this slab after this job, except as stated in the Warranty below.","text_includes_tax":null,"on_by_default":false},{"id":"clause.responsible","kind":"clause","title":"Who's Responsible","optional":false,"text":"The Contractor is the party you're hiring and is responsible for the work, warranty, permits, and any claims. Raleigh Concrete Group is not the contractor, does not perform or warrant the work, and does not receive or hold your payment.","text_includes_tax":null,"on_by_default":false},{"id":"clause.insurance","kind":"clause","title":"Insurance","optional":false,"text":"The Contractor carries general liability insurance and will provide a certificate of insurance on request.\n\nRaleigh Concrete Group books the job only. It does not perform the work and does not carry insurance for it.","text_includes_tax":null,"on_by_default":false},{"id":"clause.liability","kind":"clause","title":"Limitation of Liability","optional":false,"text":"The Contractor's total liability for any claim related to this work is limited to the amount paid under this agreement. Neither the Contractor nor Raleigh Concrete Group is liable for indirect or consequential damages, such as loss of use or damage resulting from existing conditions. This does not limit liability for bodily injury or property damage caused by the Contractor's negligence, which is covered by the Contractor's insurance.","text_includes_tax":null,"on_by_default":false},{"id":"clause.cancel","kind":"clause","title":"Your Right to Cancel","optional":false,"text":"If you signed this at your home, you may cancel within 3 business days by written notice to Raleigh Concrete Group or the Contractor at the contact above. Any deposit is refunded within 10 days.","text_includes_tax":null,"on_by_default":false},{"id":"clause.authorization","kind":"clause","title":"Authorization","text":"I authorize the Contractor to perform the work described above at the price shown. I have read and understand the concrete basics, repair limitations, warranty, insurance, limitation of liability, and cancellation terms.","text_includes_tax":"I authorize the Contractor to perform the work described above for the total price shown, which includes all taxes and fees. I have read and understand the concrete basics, repair limitations, warranty, insurance, limitation of liability, and cancellation terms.","optional":false,"on_by_default":false}]}$seed$::jsonb, 'Seeded from the Drive repair agreement, made generic', 'Seeded from Google Drive' from t;
+
+-- From migration 20261225033605_active_staff_and_record_guards.
+-- ── 1. Active staff only ────────────────────────────────────────────────────
+create function public.is_active_staff()
+ returns boolean
+ language sql
+ stable security definer
+ set search_path to 'public', 'pg_temp'
+as $function$
+  select exists (select 1 from public.staff s where s.id = auth.uid() and s.active);
+$function$;
+revoke all on function public.is_active_staff() from public;
+grant execute on function public.is_active_staff() to authenticated, service_role;
+
+create policy "active staff only" on public.quote_requests as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.quote_payments as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.quote_events as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.quote_options as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.quote_packages as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.quote_messages as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.agreements as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.agreement_versions as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.payment_receipts as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+
+-- ── 2. The approved lines keep their wording and answers ────────────────────
+create or replace function public.guard_quote_line_prices()
+ returns trigger
+ language plpgsql
+ security definer
+ set search_path to 'public', 'pg_temp'
+as $function$
+declare
+  jobs uuid[];
+  repriced boolean := true;
+begin
+  if auth.uid() is null or public.is_owner() then
+    if tg_op = 'DELETE' then
+      return old;
+    end if;
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE' then
+    repriced := new.amount is distinct from old.amount
+                or new.quote_id is distinct from old.quote_id;
+
+    -- Accepted only: a declined quote being reopened is reworded before its row is. to_jsonb because this
+    -- function also serves quote_packages, which has no "required" column.
+    if (new.title is distinct from old.title
+        or new.description is distinct from old.description
+        or (to_jsonb(new) -> 'required') is distinct from (to_jsonb(old) -> 'required')
+        or (old.customer_response is not null
+            and new.customer_response is distinct from old.customer_response))
+       and exists (select 1 from public.quote_requests q
+                    where q.id = old.quote_id and q.customer_response = 'accepted') then
+      raise exception 'the customer has approved these lines; send a change order for them to approve'
+        using errcode = '42501';
+    end if;
+
+    if not repriced then
+      return new;
+    end if;
+    jobs := array[old.quote_id, new.quote_id];
+  elsif tg_op = 'INSERT' then
+    jobs := array[new.quote_id];
+  else
+    jobs := array[old.quote_id];
+  end if;
+
+  if exists (
+    select 1 from public.quote_requests q
+     where q.id = any(jobs)
+       and (q.customer_response = 'accepted'
+            or (q.customer_response = 'declined' and q.status = 'lost'))
+  ) then
+    raise exception 'the customer has approved this price; send a change order for them to approve'
+      using errcode = '42501';
+  end if;
+
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$function$;
+
+-- ── 3. Log entries in your own name ─────────────────────────────────────────
+-- The app always sends the signed-in person's id (addEvent). System entries (actor null) use the service role.
+create policy "events in your own name" on public.quote_events as restrictive for insert to authenticated
+  with check (actor = (select auth.uid()));
+
+-- ── 4. Table rights nobody uses ─────────────────────────────────────────────
+revoke truncate, references, trigger, maintain on all tables in schema public from anon, authenticated;
+alter default privileges for role postgres in schema public
+  revoke truncate, references, trigger, maintain on tables from anon, authenticated;
 
 commit;
 

@@ -6,7 +6,7 @@ import { REPAIR_SEED, STANDARD_SEED } from "../src/lib/crm/template-seeds.ts";
 
 const seeds = [
   { ...STANDARD_SEED, note: "Seeded from the Drive master (CUSTOMER AGREEMENT AND WORK AUTH TEMPLATE)" },
-  { ...REPAIR_SEED, note: "Seeded from the Drive repair agreement (Alexavier, 95 Parkland Dr), made generic" },
+  { ...REPAIR_SEED, note: "Seeded from the Drive repair agreement, made generic" },
 ];
 
 for (const s of seeds) {

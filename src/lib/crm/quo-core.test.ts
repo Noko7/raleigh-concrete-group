@@ -34,7 +34,7 @@ import { resendStamps } from "./quote-resend.ts";
 
 const SECRET = `whsec_${Buffer.from("a test key, not a real one").toString("base64")}`;
 const NOW = 1_798_000_000;
-const JOSH = "+19195550101";
+const JANE = "+19195550101";
 
 // ── Signature ───────────────────────────────────────────────────────────────
 
@@ -85,8 +85,8 @@ const payload = (resource: object, context: object, type = "message.received") =
 
 test("payload: the sender is data.context.senderIdentifier", () => {
   assert.deepEqual(
-    parseQuoEvent(payload({ id: "AC1", direction: "incoming", text: "Hi", media: [] }, { senderIdentifier: JOSH, recipientIdentifiers: ["+19195550199"] })),
-    { kind: "message", id: "AC1", from: JOSH, text: "Hi", at: null },
+    parseQuoEvent(payload({ id: "AC1", direction: "incoming", text: "Hi", media: [] }, { senderIdentifier: JANE, recipientIdentifiers: ["+19195550199"] })),
+    { kind: "message", id: "AC1", from: JANE, text: "Hi", at: null },
   );
 });
 
@@ -104,14 +104,14 @@ test("payload: other events are ignored, and one with no message id is malformed
 // ── Matching ────────────────────────────────────────────────────────────────
 
 const quote = (over: Partial<OpenQuote> = {}): OpenQuote => ({
-  id: "11111111-1111-4111-8111-111111111111", name: "Josh Joyner", phone: "(919) 555-0101", cc_phone: null, job_token: "abc",
+  id: "11111111-1111-4111-8111-111111111111", name: "Jane Jensen", phone: "(919) 555-0101", cc_phone: null, job_token: "abc",
   quote_sent_at: "2026-11-01T12:00:00+00:00", status: "quoted", customer_response: null, archived_at: null, ...over,
 });
 
 test("matching: the stored number's format doesn't matter, and the second number counts", () => {
-  for (const phone of ["(919) 555-0101", "919-555-0101", "19195550101", JOSH]) assert.equal(matchQuotes(JOSH, [quote({ phone })]).length, 1, phone);
-  assert.equal(matchQuotes(JOSH, [quote({ phone: "9195550000", cc_phone: "919.555.0101" })]).length, 1);
-  assert.equal(matchQuotes(JOSH, [quote({ phone: "9195550000" })]).length, 0);
+  for (const phone of ["(919) 555-0101", "919-555-0101", "19195550101", JANE]) assert.equal(matchQuotes(JANE, [quote({ phone })]).length, 1, phone);
+  assert.equal(matchQuotes(JANE, [quote({ phone: "9195550000", cc_phone: "919.555.0101" })]).length, 1);
+  assert.equal(matchQuotes(JANE, [quote({ phone: "9195550000" })]).length, 0);
   assert.equal(matchQuotes("", [quote({ phone: "" })]).length, 0);
 });
 
@@ -120,11 +120,11 @@ test("matching: answered, lost, other-stage and archived jobs are ignored", () =
     quote({ customer_response: "accepted" }), quote({ customer_response: "declined" }), quote({ status: "lost" }),
     quote({ status: "new" }), quote({ status: "completed" }), quote({ status: "paid" }), quote({ archived_at: "2026-11-02T00:00:00Z" }),
   ];
-  assert.deepEqual(matchQuotes(JOSH, closed), []);
+  assert.deepEqual(matchQuotes(JANE, closed), []);
 });
 
 test("matching: booked jobs count, after any open quote", () => {
-  const got = matchQuotes(JOSH, [
+  const got = matchQuotes(JANE, [
     quote({ id: "booked", status: "scheduled", customer_response: "accepted", quote_sent_at: "2026-11-09T00:00:00Z" }),
     quote({ id: "approved", status: "approved", customer_response: "accepted" }), quote({ id: "open" }),
   ]);
@@ -132,7 +132,7 @@ test("matching: booked jobs count, after any open quote", () => {
 });
 
 test("matching: the most recently sent quote comes first", () => {
-  const got = matchQuotes(JOSH, [
+  const got = matchQuotes(JANE, [
     quote({ id: "old", quote_sent_at: "2026-11-01T00:00:00Z" }), quote({ id: "never", quote_sent_at: null }), quote({ id: "new", quote_sent_at: "2026-11-05T00:00:00Z" }),
   ]);
   assert.deepEqual(got.map((q) => q.id), ["new", "old", "never"]);
@@ -177,8 +177,8 @@ function world(quotes: OpenQuote[]) {
 
 test("a reply is recorded and alerts once; repeat deliveries do nothing", async () => {
   const { w, deps } = world([quote()]);
-  assert.equal(await handleIncoming(JOSH, { id: "AC1", text: "Question", at: null }, deps), "alerted");
-  assert.equal(await handleIncoming(JOSH, { id: "AC1", text: "Question", at: null }, deps), "duplicate");
+  assert.equal(await handleIncoming(JANE, { id: "AC1", text: "Question", at: null }, deps), "alerted");
+  assert.equal(await handleIncoming(JANE, { id: "AC1", text: "Question", at: null }, deps), "duplicate");
   assert.equal(w.events.length, 1);
   assert.equal(w.alerts.length, 1);
 });
@@ -187,24 +187,24 @@ test("two deliveries of one message at the same moment still make one event and 
   const { w, deps } = world([quote()]);
   // Neither sees the other in the read, so only the event's own id stops the second.
   const racing = { ...deps, recorded: async () => null };
-  const got = await Promise.all([1, 2].map(() => handleIncoming(JOSH, { id: "AC1", text: "Hi", at: null }, racing)));
+  const got = await Promise.all([1, 2].map(() => handleIncoming(JANE, { id: "AC1", text: "Hi", at: null }, racing)));
   assert.deepEqual(got.sort(), ["alerted", "duplicate"]);
   assert.equal(w.alerts.length, 1);
 });
 
 test("a number with no open quote records and alerts nothing", async () => {
   const { w, deps } = world([quote({ status: "lost" })]);
-  assert.equal(await handleIncoming(JOSH, { id: "AC1", text: "Hi", at: null }, deps), "no open quote");
+  assert.equal(await handleIncoming(JANE, { id: "AC1", text: "Hi", at: null }, deps), "no open quote");
   assert.equal(w.events.length + w.alerts.length, 0);
 });
 
 test("a failed save throws, so the webhook answers 5xx, and the retry then alerts", async () => {
   const { w, deps } = world([quote()]);
   w.canSave = false;
-  await assert.rejects(handleIncoming(JOSH, { id: "AC1", text: "Hi", at: null }, deps));
+  await assert.rejects(handleIncoming(JANE, { id: "AC1", text: "Hi", at: null }, deps));
   assert.equal(w.alerts.length, 0);
   w.canSave = true;
-  assert.equal(await handleIncoming(JOSH, { id: "AC1", text: "Hi", at: null }, deps), "alerted");
+  assert.equal(await handleIncoming(JANE, { id: "AC1", text: "Hi", at: null }, deps), "alerted");
 });
 
 test("at most one alert every 2 hours, and every reply is still recorded", async () => {
@@ -212,7 +212,7 @@ test("at most one alert every 2 hours, and every reply is still recorded", async
   const t0 = w.now;
   const at = async (minutes: number, id: string) => {
     w.now = t0 + minutes * 60_000;
-    return handleIncoming(JOSH, { id, text: "Hi", at: null }, deps);
+    return handleIncoming(JANE, { id, text: "Hi", at: null }, deps);
   };
   assert.equal(await at(0, "A"), "alerted");
   assert.equal(await at(1, "B"), "recorded");
@@ -234,37 +234,37 @@ test("texts handled at the same time agree on which one alerts", () => {
 test("an alert that failed doesn't hold back the next one", async () => {
   const { w, deps } = world([quote()]);
   w.alertWorks = false;
-  assert.equal(await handleIncoming(JOSH, { id: "A", text: "Hi", at: null }, deps), "alert failed");
+  assert.equal(await handleIncoming(JANE, { id: "A", text: "Hi", at: null }, deps), "alert failed");
   w.alertWorks = true;
-  assert.equal(await handleIncoming(JOSH, { id: "B", text: "Hello?", at: null }, deps), "alerted");
+  assert.equal(await handleIncoming(JANE, { id: "B", text: "Hello?", at: null }, deps), "alerted");
 });
 
 test("a no or a thanks is recorded without an alert, and doesn't hold back a question right after", async () => {
   const { w, deps } = world([quote()]);
   for (const verdict of ["none", "no"] as const) {
     w.verdict = verdict;
-    assert.equal(await handleIncoming(JOSH, { id: verdict, text: "Ok thanks", at: null }, deps), "recorded");
+    assert.equal(await handleIncoming(JANE, { id: verdict, text: "Ok thanks", at: null }, deps), "recorded");
   }
   w.verdict = "reply";
-  assert.equal(await handleIncoming(JOSH, { id: "Q", text: "What about the walkway?", at: null }, deps), "alerted");
+  assert.equal(await handleIncoming(JANE, { id: "Q", text: "What about the walkway?", at: null }, deps), "alerted");
   assert.equal(w.events.length, 3);
 });
 
 test("a no from a booked customer is a cancellation, so it alerts", async () => {
   const { w, deps } = world([quote({ status: "scheduled", customer_response: "accepted" })]);
   w.verdict = "no";
-  assert.equal(await handleIncoming(JOSH, { id: "A", text: "We changed our mind", at: null }, deps), "alerted");
+  assert.equal(await handleIncoming(JANE, { id: "A", text: "We changed our mind", at: null }, deps), "alerted");
 });
 
 test("alerts paused by the owner: recorded as waiting, nobody texted, and the next one alerts once they're back on", async () => {
   const { w, deps } = world([quote()]);
   w.alertsOn = async () => false;
-  assert.equal(await handleIncoming(JOSH, { id: "A", text: "Question", at: null }, deps), "recorded");
+  assert.equal(await handleIncoming(JANE, { id: "A", text: "Question", at: null }, deps), "recorded");
   assert.deepEqual(await handleFound(quote(), { id: "B", text: "Question", at: null }, deps), { outcome: "recorded", pauses: true });
   assert.deepEqual(w.events.map((e) => [e.verdict, e.silent]), [["reply", true], ["reply", true]]);
   assert.equal(w.alerts.length, 0);
   w.alertsOn = async () => true;
-  assert.equal(await handleIncoming(JOSH, { id: "C", text: "Hello?", at: null }, deps), "alerted");
+  assert.equal(await handleIncoming(JANE, { id: "C", text: "Hello?", at: null }, deps), "alerted");
 });
 
 test("alerts still go out when the pause setting can't be read", async () => {
@@ -272,16 +272,16 @@ test("alerts still go out when the pause setting can't be read", async () => {
   w.alertsOn = async () => {
     throw new Error("HTTP 503");
   };
-  assert.equal(await handleIncoming(JOSH, { id: "A", text: "Question", at: null }, deps), "alerted");
+  assert.equal(await handleIncoming(JANE, { id: "A", text: "Question", at: null }, deps), "alerted");
 });
 
 test("the 2 hours are per customer, across their quotes", async () => {
   const jobs = [quote({ id: "job-a" })];
   const { w, deps } = world(jobs);
-  assert.equal(await handleIncoming(JOSH, { id: "A", text: "Hi", at: null }, deps), "alerted");
+  assert.equal(await handleIncoming(JANE, { id: "A", text: "Hi", at: null }, deps), "alerted");
   w.now += 30 * 60_000;
   jobs.push(quote({ id: "job-b", quote_sent_at: "2026-11-07T15:10:00Z" }));
-  assert.equal(await handleIncoming(JOSH, { id: "B", text: "Hi", at: null }, deps), "recorded");
+  assert.equal(await handleIncoming(JANE, { id: "B", text: "Hi", at: null }, deps), "recorded");
   assert.deepEqual(w.events.map((e) => e.quoteId), ["job-a", "job-b"]);
 });
 
@@ -291,7 +291,7 @@ test("a reply the cron finds alerts, unless a webhook already brought it in on a
   const one = world([a, b]);
   assert.deepEqual(await handleFound(b, { id: "A", text: "Hi", at: null }, one.deps), { outcome: "alerted", pauses: true });
   const two = world([a, b]);
-  await handleIncoming(JOSH, { id: "A", text: "Hi", at: null }, two.deps);
+  await handleIncoming(JANE, { id: "A", text: "Hi", at: null }, two.deps);
   two.w.now += 24 * 60 * 60_000;
   assert.deepEqual(await handleFound(b, { id: "A", text: "Hi", at: null }, two.deps), { outcome: "recorded", pauses: true });
   assert.equal(two.w.alerts.length, 1);
@@ -302,7 +302,7 @@ test("a reply the cron finds alerts, unless a webhook already brought it in on a
 test("a text already sorted keeps its verdict when the cron finds it again", async () => {
   const { w, deps } = world([quote()]);
   w.verdict = "none";
-  await handleIncoming(JOSH, { id: "A", text: "Ok thanks", at: null }, deps);
+  await handleIncoming(JANE, { id: "A", text: "Ok thanks", at: null }, deps);
   w.verdict = "reply";
   assert.deepEqual(await handleFound(quote(), { id: "A", text: "Ok thanks", at: null }, deps), { outcome: "duplicate", pauses: false });
 });
@@ -312,12 +312,12 @@ test("a text already sorted keeps its verdict when the cron finds it again", asy
 const LINK = "https://raleighconcrete.net/job/abc";
 
 test("alert: exactly the agreed three lines", () => {
-  assert.equal(replyAlert("Josh Joyner", "I'm good. No thank you", LINK), `🔔 REPLY: Josh Joyner\n"I'm good. No thank you"\n${LINK}`);
+  assert.equal(replyAlert("Jane Jensen", "I'm good. No thank you", LINK), `🔔 REPLY: Jane Jensen\n"I'm good. No thank you"\n${LINK}`);
 });
 
 test("alert: a photo with no text", () => {
-  assert.equal(replyAlert("Josh Joyner", null, LINK), `🔔 REPLY: Josh Joyner\n(photo)\n${LINK}`);
-  assert.equal(replyAlert("Josh Joyner", " \n ", LINK).split("\n")[1], "(photo)");
+  assert.equal(replyAlert("Jane Jensen", null, LINK), `🔔 REPLY: Jane Jensen\n(photo)\n${LINK}`);
+  assert.equal(replyAlert("Jane Jensen", " \n ", LINK).split("\n")[1], "(photo)");
 });
 
 test("alert: long text is cut at 100 characters without splitting an emoji, and line breaks are flattened", () => {
@@ -328,12 +328,12 @@ test("alert: long text is cut at 100 characters without splitting an emoji, and 
 });
 
 test("alert: the logged copy, which contractors can read, never has the customer's words", () => {
-  assert.ok(replyAlertLogged("Josh Joyner", LINK).startsWith("🔔 REPLY: Josh Joyner\n"));
+  assert.ok(replyAlertLogged("Jane Jensen", LINK).startsWith("🔔 REPLY: Jane Jensen\n"));
   // The server passes the words only to the text itself.
   const src = readFileSync(new URL("./quo-replies.ts", import.meta.url), "utf8");
   assert.match(src, /logBody: replyAlertLogged\(q\.name, link\)/);
   assert.match(src, /logBody: replyReminderLogged\(q\.name, link\)/);
-  assert.ok(!replyReminderLogged("Josh", LINK).includes("walkway"));
+  assert.ok(!replyReminderLogged("Jane", LINK).includes("walkway"));
 });
 
 // ── The backup check and the follow-up ──────────────────────────────────────
@@ -411,8 +411,8 @@ test("answered: a person's text or a call counts, the site's own texts and misse
 });
 
 test("reminder: the agreed three lines", () => {
-  assert.equal(replyReminder("Josh Joyner", "Can you break down the price?", LINK), `⏰ NO REPLY YET: Josh Joyner\n"Can you break down the price?"\n${LINK}`);
-  assert.equal(replyReminder("Josh Joyner", undefined, LINK).split("\n")[1], "(what they said is in Quo)");
+  assert.equal(replyReminder("Jane Jensen", "Can you break down the price?", LINK), `⏰ NO REPLY YET: Jane Jensen\n"Can you break down the price?"\n${LINK}`);
+  assert.equal(replyReminder("Jane Jensen", undefined, LINK).split("\n")[1], "(what they said is in Quo)");
 });
 
 test("reminder: after 48 hours, once, unless someone got back to them", async () => {

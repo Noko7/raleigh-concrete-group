@@ -520,7 +520,7 @@ decides which of these it is:
 | Nothing much | "Ok thanks" | nothing | still goes |
 
 ```
-🔔 REPLY: Josh Joyner
+🔔 REPLY: Jane Jensen
 "Can you break down the price?"
 https://raleighconcrete.net/job/abc123
 ```
@@ -537,7 +537,7 @@ including the follow-up and the reminder below.
 called or texted them from Quo, the OWNER gets one reminder at the next daily run:
 
 ```
-⏰ NO REPLY YET: Josh Joyner
+⏰ NO REPLY YET: Jane Jensen
 "Can you break down the price?"
 https://raleighconcrete.net/job/abc123
 ```

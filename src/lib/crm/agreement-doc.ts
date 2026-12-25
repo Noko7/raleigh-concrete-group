@@ -98,7 +98,7 @@ export type AgreementBody = {
   blocks: AgreementBlock[];
 };
 
-// ── Template v2026-10-31.1: the Drive master, plus the optional clauses from the Alexavier amendment ──────
+// ── Template v2026-10-31.1: the Drive master, plus the optional clauses from an amended agreement ──────
 
 const WORK_SECTIONS: { id: string; title: string; quoteField: string | null }[] = [
   { id: "work.scope", title: "Scope", quoteField: "quote_scope" },
@@ -203,7 +203,7 @@ const AUTH_INCLUDES_TAX =
 const AMENDED_SENTENCE =
   " This amended agreement replaces the version signed earlier and is our complete agreement. Any change must be in writing and signed by both parties.";
 
-/** The Drive master with the Alexavier amendment's clauses as options: the default, and the Standard template's seed. */
+/** The Drive master with an amended agreement's clauses as options: the default, and the Standard template's seed. */
 export const BUILTIN_STANDARD: TemplateSnapshot = {
   id: null,
   version_no: null,

@@ -18,6 +18,7 @@ import {
 import {
   adminCreateUser,
   adminDeleteUser,
+  adminSetBanned,
   adminUpdateEmail,
   adminUpdatePassword,
   pgAdmin,
@@ -306,13 +307,29 @@ export async function setContractorActive(formData: FormData): Promise<void> {
 
   const id = String(formData.get("id") ?? "");
   const active = String(formData.get("active") ?? "") === "true";
-  if (!id) return;
+  if (!/^[0-9a-fA-F-]{36}$/.test(id)) return;
 
-  await pgAdmin(`staff?id=eq.${id}&role=eq.contractor`, {
+  // Reactivating: lift the sign-in block first, or they'd show as active and be unable to sign in.
+  if (active) {
+    const target = await getStaffById(session, id);
+    if (target?.role !== "contractor") return;
+    if (!(await adminSetBanned(id, false).catch(() => false))) {
+      console.error("[setContractorActive] could not lift the sign-in block", { id });
+      return;
+    }
+  }
+
+  const res = await pgAdmin(`staff?id=eq.${id}&role=eq.contractor&select=id`, {
     method: "PATCH",
-    headers: { Prefer: "return=minimal" },
+    headers: { Prefer: "return=representation" },
     body: JSON.stringify({ active }),
   });
+  const changed = res.ok ? ((await res.json().catch(() => [])) as unknown[]).length : 0;
+  // Only a row that really was a contractor's: this must never block an owner. The status alone already shuts
+  // them out of the CRM and the database, so a failed block is logged, not fatal.
+  if (!active && changed > 0 && !(await adminSetBanned(id, true).catch(() => false))) {
+    console.error("[setContractorActive] deactivated, but sign-in was not blocked", { id });
+  }
   revalidatePath("/crm/contractors");
 }
 
