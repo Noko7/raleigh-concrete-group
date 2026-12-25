@@ -36,11 +36,11 @@ const input = (over: Partial<ReceiptSnapshotInput> = {}): ReceiptSnapshotInput =
   },
   quote: {
     id: "22222222-2222-4222-8222-222222222222",
-    name: "Josh  Joyner",
-    phone: "(252) 904-9889",
+    name: "Jane  Jensen",
+    phone: "(919) 555-0142",
     email: null,
     service: "Patio",
-    address: "5604 Merion Station Drive, Apex",
+    address: "1234 Sample Meadows Drive, Apex",
   },
   paidTo: {
     id: "44444444-4444-4444-8444-444444444444",
@@ -67,11 +67,11 @@ const receipt = (over: Partial<PaymentReceipt> = {}): PaymentReceipt => ({
   amount_cents: 425000,
   method: "zelle",
   payment_note: null,
-  customer_name: "Josh Joyner",
+  customer_name: "Jane Jensen",
   customer_phone: null,
   customer_email: null,
   job_service: "Patio",
-  job_address: "5604 Merion Station Drive, Apex",
+  job_address: "1234 Sample Meadows Drive, Apex",
   paid_to_staff_id: null,
   paid_to_name: "Mike Smith",
   paid_to_business_name: "Smith Concrete LLC",
@@ -99,7 +99,7 @@ test("snapshot: the payment, the payee and the job's money as they stand", () =>
   assert.equal(s.amount_cents, 425000);
   assert.equal(s.method, "zelle");
   assert.equal(s.paid_at, "2026-10-30T19:42:00.000Z");
-  assert.equal(s.customer_name, "Josh Joyner", "spaces collapsed");
+  assert.equal(s.customer_name, "Jane Jensen", "spaces collapsed");
   assert.equal(s.payment_note, "half up front", "trimmed");
   assert.equal(s.paid_to_name, "Mike Smith");
   assert.equal(s.paid_to_business_name, "Smith Concrete LLC");

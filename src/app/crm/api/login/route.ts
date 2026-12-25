@@ -12,9 +12,13 @@ import { clientIp } from "@/lib/rate-limit";
 const BAD_CREDS = "Incorrect email or password.";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Per-ACCOUNT throttle on top of the middleware's per-IP one (which can't stop a distributed password
-// list). Ten consecutive failures since the last success, then a 15-minute cool-off.
-const MAX_FAILURES = 10;
+// Throttle on top of the middleware's per-IP one. Two thresholds, so a brute-force from one machine is
+// stopped quickly while a stranger who merely knows an owner's email can't trip an account-wide lockout
+// from a few guesses (SCT-03): lock after 10 consecutive failures from the SAME IP, or 50 for the account
+// across all IPs (a real distributed attack), counted over the last 15 minutes. A success clears the account's
+// streak, and the per-IP one only for the address it came from.
+const MAX_FAILURES_IP = 10;
+const MAX_FAILURES_EMAIL = 50;
 const LOCKOUT_MS = 15 * 60 * 1000;
 const LOCKED_OUT =
   "Too many failed sign-ins for this account. Wait 15 minutes and try again, or call the office.";
@@ -45,7 +49,11 @@ export async function POST(request: Request) {
 
   // Checked before the password reaches the auth service, so a locked account reveals nothing (including
   // via timing). Logged with its own reason for the Security dashboard.
-  if ((await recentFailuresFor(email, LOCKOUT_MS)) >= MAX_FAILURES) {
+  const [failuresThisIp, failuresThisEmail] = await Promise.all([
+    recentFailuresFor(email, LOCKOUT_MS, ip),
+    recentFailuresFor(email, LOCKOUT_MS),
+  ]);
+  if (failuresThisIp >= MAX_FAILURES_IP || failuresThisEmail >= MAX_FAILURES_EMAIL) {
     await logLoginAttempt({ email, success: false, reason: "locked_out", ip, userAgent }).catch(() => {});
     return NextResponse.json({ ok: false, error: LOCKED_OUT }, { status: 429 });
   }

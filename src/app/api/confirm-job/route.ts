@@ -17,7 +17,6 @@ export async function POST(request: Request) {
   const action = body.action === "confirm" || body.action === "reschedule" ? body.action : null;
   if (!action) return NextResponse.json({ ok: false, error: "Invalid request." }, { status: 400 });
 
-  // Reschedule texts owner and contractor every press with no de-dup, so a leaked link could page the crew.
   if (await rateLimit(`confirm:${clientIp(request)}`, 20, 10 * 60 * 1000)) {
     return NextResponse.json(
       { ok: false, error: "Too many attempts. Please give us a call." },
@@ -29,11 +28,17 @@ export async function POST(request: Request) {
   if (!result.ok) return NextResponse.json(result, { status: 400 });
 
   if (action === "reschedule" && result.quote) {
-    try {
-      const phone = result.quote.assigned_to ? await getStaffPhoneById(result.quote.assigned_to) : null;
-      await notifyUnconfirmed(result.quote, phone);
-    } catch {
-      // texting must never fail the customer's action
+    // The reschedule link pages the owner and contractor. Without this, a holder of the (leaked)
+    // reminder link could re-press it and page the crew repeatedly. Cap the paging to once per job
+    // per 30 min; the customer still always gets an "ok" so their action looks successful either way.
+    const alreadyPaged = await rateLimit(`reschedule-notify:${token}`, 1, 30 * 60 * 1000);
+    if (!alreadyPaged) {
+      try {
+        const phone = result.quote.assigned_to ? await getStaffPhoneById(result.quote.assigned_to) : null;
+        await notifyUnconfirmed(result.quote, phone);
+      } catch {
+        // texting must never fail the customer's action
+      }
     }
   }
 

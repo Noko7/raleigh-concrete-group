@@ -429,6 +429,9 @@ export async function recordOfflineAcceptance(
 
   // Stamp line items after the quote row, best-effort, as on the customer path.
   const stamp = new Date().toISOString();
+  const logStampFailure = async (res: Response) => {
+    if (!res.ok) console.error("[offline-acceptance] line answers not saved", { id, status: res.status, body: await res.text().catch(() => "") });
+  };
   for (const [response, rows] of [
     ["accepted", accepted],
     ["declined", declined],
@@ -438,7 +441,7 @@ export async function recordOfflineAcceptance(
       method: "PATCH",
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({ customer_response: response, responded_at: stamp }),
-    }).catch(() => {});
+    }).then(logStampFailure).catch(() => {});
   }
   if (isChoice(packages)) {
     for (const [response, rows] of [
@@ -450,7 +453,7 @@ export async function recordOfflineAcceptance(
         method: "PATCH",
         headers: { Prefer: "return=minimal" },
         body: JSON.stringify({ customer_response: response, responded_at: stamp }),
-      }).catch(() => {});
+      }).then(logStampFailure).catch(() => {});
     }
   }
 

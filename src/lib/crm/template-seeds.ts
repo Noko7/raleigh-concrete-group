@@ -2,8 +2,8 @@
 // the document_templates migration, so what is seeded is exactly what the engine and its tests use.
 //
 //   Standard Work Agreement: the Drive master ("CUSTOMER AGREEMENT AND WORK AUTH TEMPLATE DO NOT EDIT"), with the
-//     Alexavier amendment's clauses as switches. Identical to BUILTIN_STANDARD.
-//   Repair Agreement: the Drive "Alexavier_95_Parkland_Dr_Amended_Agreement", made generic: Repair Limitations
+//     amended agreement's clauses as switches. Identical to BUILTIN_STANDARD.
+//   Repair Agreement: the Drive repair agreement, made generic: Repair Limitations
 //     (initialed) on, a one-year Limited Workmanship Warranty on the repaired areas (the original had none, though
 //     it pointed to one), Insurance and Limitation of Liability on, the cancellation notice may go
 //     to the Contractor too, prices include tax by default, and its longer Authorization (without the "amended

@@ -5,7 +5,7 @@
 // The crew job link's token: 32 lowercase hex characters (quote_requests.job_token).
 export const JOB_TOKEN = /^[0-9a-f]{32}$/;
 
-// "Martha Flanagan" -> "MF"; "salil pant" -> "SP"; "Cher" -> "C"; "Mary Ann de la Cruz" -> "MC" (first and last).
+// "Molly Fairbanks" -> "MF"; "sam parker" -> "SP"; "Cher" -> "C"; "Mary Ann de la Cruz" -> "MC" (first and last).
 export function initialsOf(name: string | null | undefined): string {
   const words = (name ?? "")
     .normalize("NFKC")

@@ -529,7 +529,7 @@ A text from a customer with an open quote (Quoted, unanswered) or a booked job (
 A photo with no words, an outage or an unclear answer counts as `reply`, and so does a "no" on a booked job (a cancellation). The alert, at any hour:
 
 ```
-🔔 REPLY: Josh Joyner
+🔔 REPLY: Jane Jensen
 "Can you break down the price?"
 https://raleighconcrete.net/job/abc123
 ```

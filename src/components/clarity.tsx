@@ -9,7 +9,7 @@ import { CLARITY_PROJECT_ID } from "@/lib/clarity-id";
 // Public marketing pages only. Never the CRM (customer details on every screen) or token pages (secret in
 // the URL). Those are only reached by a full page load, so checking the first URL is enough. The quote form
 // is masked (data-clarity-mask).
-const PRIVATE_ROUTES = new Set(["crm", "q", "job", "confirm", "join", "pay"]);
+const PRIVATE_ROUTES = new Set(["crm", "q", "job", "confirm", "join", "pay", "r", "sign"]);
 
 export function Clarity() {
   useEffect(() => {

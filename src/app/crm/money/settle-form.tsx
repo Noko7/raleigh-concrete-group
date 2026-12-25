@@ -8,7 +8,7 @@ import { recordFeeSettlement, type SettleState } from "./actions";
 const initial: SettleState = { ok: false };
 
 /**
- * "Mike sent me $600 on Zelle for Dave Allmon's job." Recorded against the job it was for. Seeded with
+ * "Mike sent me $600 on Zelle for a customer's job." Recorded against the job it was for. Seeded with
  * exactly what they owe (the common case) so nobody retypes a known figure.
  */
 export function SettleForm({

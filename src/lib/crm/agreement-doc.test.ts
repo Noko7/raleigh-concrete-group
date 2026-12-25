@@ -34,10 +34,10 @@ import {
 const input = (over: Partial<DraftInput> = {}): DraftInput => ({
   today: "2026-10-31",
   quote: {
-    name: "Josh  Joyner",
+    name: "Jane  Jensen",
     phone: "+19195550100",
-    email: "josh@example.com",
-    address: "5604 Merion Station Drive",
+    email: "jane@example.com",
+    address: "1234 Sample Meadows Drive",
     city: "Apex",
     quote_scope: "New 12x20 patio, broom finish.",
     quote_permits: "N/A",
@@ -58,9 +58,9 @@ const input = (over: Partial<DraftInput> = {}): DraftInput => ({
 
 test("draft: values come from the job and the contractor", () => {
   const d = draftAgreement(input());
-  assert.equal(d.values.customer_name, "Josh  Joyner".trim());
+  assert.equal(d.values.customer_name, "Jane  Jensen".trim());
   assert.equal(d.values.customer_phone, "(919) 555-0100");
-  assert.equal(d.values.job_address, "5604 Merion Station Drive, Apex");
+  assert.equal(d.values.job_address, "1234 Sample Meadows Drive, Apex");
   assert.equal(d.values.contractor_name, "Smith Concrete LLC");
   assert.equal(d.values.contractor_phone, "(919) 555-0199");
   assert.deepEqual(d.values.payment_methods, ["zelle", "check"]);
@@ -264,10 +264,10 @@ test("tax wording: Authorization follows it unless someone rewrote it", () => {
 
 test("refresh keeps typed names and numbers, fills blanks, always takes the job's money", () => {
   const d = draftAgreement(input({ contractor: { ...input().contractor!, license_number: "" } }));
-  const typed = { ...d, values: { ...d.values, customer_name: "Joshua Joyner", contractor_license: "" } };
+  const typed = { ...d, values: { ...d.values, customer_name: "Joshua Jensen", contractor_license: "" } };
   const fresh = draftAgreement(input({ totalCents: 1, depositCents: 1 }));
   const r = refreshFromJob(typed, fresh);
-  assert.equal(r.values.customer_name, "Joshua Joyner");
+  assert.equal(r.values.customer_name, "Joshua Jensen");
   assert.equal(r.values.contractor_license, "L-123");
   assert.equal(r.values.total_cents, 1);
 });

@@ -40,6 +40,9 @@
 -- Updated by hand for migration 20261031130427 (agreement_signing: the signing columns and
 -- statuses on agreements, agreement_signing, document_events, and number_agreement_version()
 -- refusing saves while out for signature), checked against production after it was applied.
+-- Updated by hand for migration 20261225033605_active_staff_and_record_guards (is_active_staff(), ten
+-- restrictive policies, guard_quote_line_prices(), and the unused rights of anon and authenticated).
+-- Checked against production after it was applied (policies, functions, grants).
 -- Updated by hand for migration 20261111150000_customer_cc_phone (quote_requests.cc_phone, qr_cc_phone_chk,
 -- guard_quote_cc_phone() and the qr_guard_cc_phone trigger). Re-check against production once applied.
 -- Updated by hand for migration 20261205210000_approval_credit (quote_requests.approval_credit_cents,
@@ -938,6 +941,28 @@ create policy "owner manages staff" on public.staff as permissive for all to aut
 create policy "staff self or owner read" on public.staff as permissive for select to authenticated
   using (((id = auth.uid()) OR is_owner()));
 
+-- Restrictive: these narrow the policies above (migration 20261225033605).
+create policy "active staff only" on public.quote_requests as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.quote_payments as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.quote_events as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.quote_options as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.quote_packages as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.quote_messages as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.agreements as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.agreement_versions as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "active staff only" on public.payment_receipts as restrictive for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy "events in your own name" on public.quote_events as restrictive for insert to authenticated
+  with check (actor = (select auth.uid()));
+
 -- ════════════════════════════════════════════════════════════════════════════
 -- 5. Functions (pg_get_functiondef). All owned by postgres.
 -- ════════════════════════════════════════════════════════════════════════════
@@ -1153,13 +1178,14 @@ $function$
 ;
 
 CREATE OR REPLACE FUNCTION public.guard_quote_line_prices()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
-AS $function$
+ returns trigger
+ language plpgsql
+ security definer
+ set search_path to 'public', 'pg_temp'
+as $function$
 declare
   jobs uuid[];
+  repriced boolean := true;
 begin
   if auth.uid() is null or public.is_owner() then
     if tg_op = 'DELETE' then
@@ -1169,8 +1195,23 @@ begin
   end if;
 
   if tg_op = 'UPDATE' then
-    if new.amount is not distinct from old.amount
-       and new.quote_id is not distinct from old.quote_id then
+    repriced := new.amount is distinct from old.amount
+                or new.quote_id is distinct from old.quote_id;
+
+    -- Accepted only: a declined quote being reopened is reworded before its row is. to_jsonb because this
+    -- function also serves quote_packages, which has no "required" column.
+    if (new.title is distinct from old.title
+        or new.description is distinct from old.description
+        or (to_jsonb(new) -> 'required') is distinct from (to_jsonb(old) -> 'required')
+        or (old.customer_response is not null
+            and new.customer_response is distinct from old.customer_response))
+       and exists (select 1 from public.quote_requests q
+                    where q.id = old.quote_id and q.customer_response = 'accepted') then
+      raise exception 'the customer has approved these lines; send a change order for them to approve'
+        using errcode = '42501';
+    end if;
+
+    if not repriced then
       return new;
     end if;
     jobs := array[old.quote_id, new.quote_id];
@@ -1195,8 +1236,7 @@ begin
   end if;
   return new;
 end;
-$function$
-;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.guard_quote_money_columns()
  RETURNS trigger
@@ -1340,6 +1380,15 @@ begin
 end;
 $function$
 ;
+
+CREATE OR REPLACE FUNCTION public.is_active_staff()
+ returns boolean
+ language sql
+ stable security definer
+ set search_path to 'public', 'pg_temp'
+as $function$
+  select exists (select 1 from public.staff s where s.id = auth.uid() and s.active);
+$function$;
 
 -- Stored with CRLF line endings.
 CREATE OR REPLACE FUNCTION public.is_owner()
@@ -1617,64 +1666,53 @@ alter table public.quote_requests disable trigger send_to_make;
 
 -- Schema: USAGE on public for PUBLIC, anon, authenticated, service_role.
 
--- Tables. The default privileges of role postgres in this project give anon,
--- authenticated and service_role TRUNCATE, REFERENCES, TRIGGER and MAINTAIN on
--- every new table; the rows marked (default) below are that, left in place.
--- PostgREST never issues them, but TRUNCATE ignores RLS for any direct SQL
--- session in those roles.
-grant truncate, references, trigger, maintain on public.agreements to anon;                          -- (default)
-grant select, insert, update, delete, truncate, references, trigger, maintain on public.agreements to authenticated;
+-- Tables. The default privileges of role postgres in this project give service_role TRUNCATE, REFERENCES,
+-- TRIGGER and MAINTAIN on every new table. anon and authenticated had them too until migration 20261225033605:
+-- PostgREST never issues them, but TRUNCATE ignores RLS for any direct SQL session in those roles.
+grant select, insert, update, delete on public.agreements to authenticated;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.agreements to service_role;
 
 -- Saved versions are permanent and saved only by the server: authenticated may read them; anon has nothing.
-grant select, references, trigger, maintain on public.agreement_versions to authenticated;
+grant select on public.agreement_versions to authenticated;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.agreement_versions to service_role;
 
 -- DocuSeal webhooks and signing links: the server only.
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.agreement_signing to service_role;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.document_events to service_role;
 -- Templates: the server writes (service role); signed-in staff read what RLS allows; anon nothing.
-grant select, references, trigger, maintain on public.document_templates to authenticated;
-grant select, references, trigger, maintain on public.document_template_versions to authenticated;
+grant select on public.document_templates to authenticated;
+grant select on public.document_template_versions to authenticated;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.document_templates to service_role;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.document_template_versions to service_role;
 
-grant truncate, references, trigger, maintain on public.app_integrations to anon, authenticated;     -- (default)
+
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.app_integrations to service_role;
 
-grant truncate, references, trigger, maintain on public.contractor_invites to anon;                  -- (default)
-grant select, truncate, references, trigger, maintain on public.contractor_invites to authenticated;
+grant select on public.contractor_invites to authenticated;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.contractor_invites to service_role;
 
-grant truncate, references, trigger, maintain on public.fee_settlements to anon;                     -- (default)
-grant select, insert, truncate, references, trigger, maintain on public.fee_settlements to authenticated;
+grant select, insert on public.fee_settlements to authenticated;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.fee_settlements to service_role;
 
-grant truncate, references, trigger, maintain on public.job_staff_views to anon;                     -- (default)
-grant select, truncate, references, trigger, maintain on public.job_staff_views to authenticated;
+grant select on public.job_staff_views to authenticated;
 grant select, insert, update, truncate, references, trigger, maintain on public.job_staff_views to service_role;
 
-grant truncate, references, trigger, maintain on public.login_attempts to anon;                      -- (default)
-grant select, truncate, references, trigger, maintain on public.login_attempts to authenticated;
+grant select on public.login_attempts to authenticated;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.login_attempts to service_role;
 
 -- quote_drafts: nothing for anon or authenticated.
 grant select, insert, update, truncate, references, trigger, maintain on public.quote_drafts to service_role;
 
-grant truncate, references, trigger, maintain on public.quote_events to anon;                        -- (default)
-grant select, insert, truncate, references, trigger, maintain on public.quote_events to authenticated;
+grant select, insert on public.quote_events to authenticated;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.quote_events to service_role;
 
-grant truncate, references, trigger, maintain on public.quote_messages to anon;                      -- (default)
-grant select, truncate, references, trigger, maintain on public.quote_messages to authenticated;
+grant select on public.quote_messages to authenticated;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.quote_messages to service_role;
 
-grant truncate, references, trigger, maintain on public.quote_options to anon;                       -- (default)
-grant select, insert, update, delete, truncate, references, trigger, maintain on public.quote_options to authenticated;
+grant select, insert, update, delete on public.quote_options to authenticated;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.quote_options to service_role;
 
-grant truncate, references, trigger, maintain on public.quote_packages to anon;                      -- (default)
-grant select, insert, update, delete, truncate, references, trigger, maintain on public.quote_packages to authenticated;
+grant select, insert, update, delete on public.quote_packages to authenticated;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.quote_packages to service_role;
 
 -- payment_receipt_counter: no access but postgres (issue_payment_receipt() reads it as its owner).
@@ -1683,12 +1721,11 @@ grant select, insert, update, delete, truncate, references, trigger, maintain on
 grant select on public.payment_receipts to authenticated;
 grant select, update on public.payment_receipts to service_role;
 -- quote_payments: no UPDATE or DELETE for authenticated (append-only ledger).
-grant truncate, references, trigger, maintain on public.quote_payments to anon;                      -- (default)
-grant select, insert, truncate, references, trigger, maintain on public.quote_payments to authenticated;
+grant select, insert on public.quote_payments to authenticated;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.quote_payments to service_role;
 
 -- quote_requests: nothing for anon; no DELETE for anyone but the owner role.
-grant select, insert, update, truncate, references, trigger, maintain on public.quote_requests to authenticated;
+grant select, insert, update on public.quote_requests to authenticated;
 grant select, insert, update, truncate, references, trigger, maintain on public.quote_requests to service_role;
 
 -- mcp_*: the Claude connector, server only (nothing for anon or authenticated).
@@ -1703,8 +1740,7 @@ grant select, insert, update, delete, truncate, references, trigger on public.re
 grant select, insert, truncate, references, trigger, maintain on public.site_funnel_events to service_role;
 grant select, usage on sequence public.site_funnel_events_id_seq to service_role;
 
-grant truncate, references, trigger, maintain on public.staff to anon;                               -- (default)
-grant select, insert, update, delete, truncate, references, trigger, maintain on public.staff to authenticated;
+grant select, insert, update, delete on public.staff to authenticated;
 grant select, insert, update, delete, truncate, references, trigger, maintain on public.staff to service_role;
 
 -- No column-level grants.
@@ -1737,6 +1773,8 @@ revoke all on function public.guard_quote_approval_credit() from public;        
 revoke all on function public.handle_new_user() from public;                                -- postgres only
 revoke all on function public.is_owner() from public;
 grant execute on function public.is_owner() to authenticated, service_role;
+revoke all on function public.is_active_staff() from public;
+grant execute on function public.is_active_staff() to authenticated, service_role;
 revoke all on function public.issue_payment_receipt(jsonb) from public;
 grant execute on function public.issue_payment_receipt(jsonb) to service_role;
 revoke all on function public.purge_request_logs() from public;

@@ -46,9 +46,9 @@ test("send: the saved HTML goes as is, contractor first, no DocuSeal emails, fin
   const r = buildSubmissionRequest({
     agreementId: "a1",
     version: { id: "v1", version_no: 3, html, html_sha256: "f".repeat(64) },
-    title: "Agreement · Josh Joyner · 5604 Merion",
+    title: "Agreement · Jane Jensen · 1234 Sample",
     contractor: { name: "Mike", email: "mike@example.com", phone: "+19195550199" },
-    customer: { name: "Josh", email: "not-an-email", phone: "(919) 555-0100" },
+    customer: { name: "Jane", email: "not-an-email", phone: "(919) 555-0100" },
     expireAt: "2026-11-30T12:00:00.000Z",
   }) as { send_email: boolean; order: string; documents: { html: string }[]; submitters: Record<string, unknown>[] };
   assert.equal(r.documents[0].html, html);
